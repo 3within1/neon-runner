@@ -823,7 +823,7 @@ function spawnEnemy(tx, ty, minA, maxA, typeName = "drone") {
     bob: (tx * 0.7 + ty * 0.3) % (Math.PI * 2),
     charging: 0,
     chargeCd: 0,
-    fireCd: 0.4,
+    fireCd: TURRET_SPAWN_FIRE_CD,
     engaged: false,
     enrageAnnounced: false,
     phaseAnnounced: 1,
@@ -994,6 +994,11 @@ export function isLaserHazardOn(nowSec, phase, period = 1.2) {
   return t < p * 0.45;
 }
 
+/** Post-shot LOCKDOWN turret cooldown (seconds). */
+export const TURRET_REFIRE_CD = 0.85;
+/** Initial fireCd when a turret spawns (warm-up before first shot). */
+export const TURRET_SPAWN_FIRE_CD = 0.4;
+
 /**
  * LOCKDOWN turret fire gate: cooldown ready, player in range, and roughly level.
  * @param {number} fireCd
@@ -1004,6 +1009,46 @@ export function isLaserHazardOn(nowSec, phase, period = 1.2) {
  */
 export function turretCanFire(fireCd, dist, dy, range = TILE * 14, maxAbsDy = TILE * 3.5) {
   return fireCd <= 0 && dist < range && Math.abs(dy) < maxAbsDy;
+}
+
+/**
+ * Aim vector from the turret muzzle toward a world-space target.
+ * @param {{ x: number, y: number, w: number, h: number }} e
+ * @param {number} targetX
+ * @param {number} targetY
+ * @returns {{ dx: number, dy: number, dist: number, dir: -1 | 1 }}
+ */
+export function turretAimAt(e, targetX, targetY) {
+  const dx = targetX - (e.x + e.w * 0.5);
+  const dy = targetY - (e.y + e.h * 0.35);
+  return {
+    dx,
+    dy,
+    dist: Math.hypot(dx, dy),
+    dir: /** @type {-1 | 1} */ (Math.sign(dx) || 1),
+  };
+}
+
+/**
+ * Drain turret fire cooldown by dt (never below zero).
+ * @param {number} fireCd
+ * @param {number} dt
+ */
+export function tickTurretFireCd(fireCd, dt) {
+  return Math.max(0, fireCd - dt);
+}
+
+/**
+ * After cooldown has been ticked for this frame: fire and arm refire, or keep waiting.
+ * @param {number} fireCd
+ * @param {number} dist
+ * @param {number} dy
+ * @param {number} [refireCd]
+ * @returns {{ fired: boolean, fireCd: number }}
+ */
+export function resolveTurretShot(fireCd, dist, dy, refireCd = TURRET_REFIRE_CD) {
+  if (!turretCanFire(fireCd, dist, dy)) return { fired: false, fireCd };
+  return { fired: true, fireCd: refireCd };
 }
 
 /**
@@ -1188,4 +1233,31 @@ export function projectileCanHurtPlayer(invuln) {
  */
 export function electricHazardPulse(nowSec, beatSec) {
   return 0.5 + 0.5 * Math.sin((nowSec * Math.PI * 2) / beatSec);
+}
+
+/**
+ * Seconds per beat from sector BPM (drives electric hazard pulse).
+ * @param {number} bpm
+ */
+export function beatSecFromBpm(bpm) {
+  return 60 / bpm;
+}
+
+/**
+ * Hit-flash countdown for stomped enemies.
+ * @param {number} flash
+ * @param {number} dt
+ */
+export function tickEnemyFlash(flash, dt) {
+  return Math.max(0, flash - dt);
+}
+
+/**
+ * Coin bob/spin phase advance.
+ * @param {number} phase
+ * @param {number} dt
+ * @param {number} [rate]
+ */
+export function advanceCoinPhase(phase, dt, rate = 4) {
+  return phase + dt * rate;
 }

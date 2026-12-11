@@ -205,6 +205,11 @@ export function comboBonusForStomp(nextCombo) {
   return nextCombo > 1 && nextCombo % COMBO_BONUS_EVERY === 0 ? COMBO_BONUS_DATA : 0;
 }
 
+/** HUD line when a combo bonus stomp lands. */
+export function comboAnnounceLine(nextCombo) {
+  return `COMBO x${nextCombo}`;
+}
+
 /**
  * Sector-gated mobility for a campaign index (0-based).
  * @param {number} sectorIndex

@@ -19,7 +19,9 @@ import { W, H } from "./dom.js";
 import { input } from "./input.js";
 import {
   armCollapsePlatform,
+  advanceCoinPhase,
   advanceProjectile,
+  beatSecFromBpm,
   bossPhaseFromHp,
   buildLevel,
   electricHazardPulse,
@@ -35,10 +37,13 @@ import {
   minibossPhaseFromHp,
   projectileCanHurtPlayer,
   projectileExpired,
+  resolveTurretShot,
   solidPlatforms,
   stepPatrol1D,
   tickCollapsePlatform,
-  turretCanFire,
+  tickEnemyFlash,
+  tickTurretFireCd,
+  turretAimAt,
 } from "./level.js";
 import {
   aabb,
@@ -72,6 +77,7 @@ import {
   reduceMotion,
   practiceMode,
   abilitiesForSector,
+  comboAnnounceLine,
   comboBonusForStomp,
   nextComboOnStomp,
   resetRunStats,
@@ -641,22 +647,24 @@ function registerStomp(e) {
   if (bonus > 0) {
     awardScore(bonus);
     sfx.combo();
-    announce(`COMBO x${next}`);
+    announce(comboAnnounceLine(next));
   }
 }
 
 function updateTurret(e, dt) {
   e.vx = 0;
   e.vy = 0;
-  e.fireCd = Math.max(0, e.fireCd - dt);
+  e.fireCd = tickTurretFireCd(e.fireCd, dt);
   if (!level.projectiles) level.projectiles = [];
-  const dx = player.x + player.w * 0.5 - (e.x + e.w * 0.5);
-  const dy = player.y + player.h * 0.5 - (e.y + e.h * 0.35);
-  const dist = Math.hypot(dx, dy);
-  if (turretCanFire(e.fireCd, dist, dy)) {
-    const dir = Math.sign(dx) || 1;
-    level.projectiles.push(makeTurretBolt(e, dir));
-    e.fireCd = 0.85;
+  const aim = turretAimAt(
+    e,
+    player.x + player.w * 0.5,
+    player.y + player.h * 0.5
+  );
+  const shot = resolveTurretShot(e.fireCd, aim.dist, aim.dy);
+  e.fireCd = shot.fireCd;
+  if (shot.fired) {
+    level.projectiles.push(makeTurretBolt(e, aim.dir));
     sfx.turret();
   }
 }
@@ -690,7 +698,7 @@ export function updateEnemies(dt) {
     if (!e.alive) continue;
 
     e.bob += dt * e.bobSpeed;
-    if (e.flash > 0) e.flash = Math.max(0, e.flash - dt);
+    if (e.flash > 0) e.flash = tickEnemyFlash(e.flash, dt);
 
     if (e.turret) {
       updateTurret(e, dt);
@@ -763,7 +771,7 @@ export function updateCoins(dt) {
   if (state !== "playing") return;
   for (const c of level.coins) {
     if (c.taken) continue;
-    c.phase += dt * 4;
+    c.phase = advanceCoinPhase(c.phase, dt);
     const box = {
       x: c.x - c.r,
       y: c.y - c.r,
@@ -783,7 +791,7 @@ export function updateCoins(dt) {
 export function updateHazards(dt) {
   if (state !== "playing") return;
   const bpm = getSectorTheme(levelIndex).bpm;
-  const beat = 60 / bpm;
+  const beat = beatSecFromBpm(bpm);
 
   for (const h of level.hazards) {
     if (h.kind === "laser") {
