@@ -111,3 +111,16 @@ export function formatSectorClearTagline(index, score, next) {
   const beat = getSectorStory(index);
   return `${beat.clear} Next uplink: ${next.name}. DATA ${String(score).padStart(4, "0")}.`;
 }
+
+/**
+ * Rex-practice win overlay copy (title / tagline / button / eyebrow).
+ * @returns {{ title: string, tagline: string, button: string, eyebrow: string }}
+ */
+export function resolvePracticeClearPresentation() {
+  return {
+    title: "PRACTICE CLEAR",
+    tagline: "Rex core jacked. Drill again or abort to title.",
+    button: "RETRY REX",
+    eyebrow: "REX CORE",
+  };
+}

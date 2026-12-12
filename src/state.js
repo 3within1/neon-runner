@@ -338,6 +338,12 @@ export function addTime(dt) {
   time += dt;
 }
 
+/** Camera shake duration applied on every player hit. */
+export const PLAYER_HIT_SHAKE = 0.35;
+
+/** Invuln leftover while death replay plays (non-finite so tickInvuln leaves it). */
+export const DEATH_REPLAY_INVULN = Infinity;
+
 export function setShake(next) {
   shake = next;
 }

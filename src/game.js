@@ -3,7 +3,7 @@ import { canvas, startBtn, W } from "./dom.js";
 import { getMusicThemeCount, initAudio, sfx, startMusic, stopMusic, unlockAudio } from "./audio.js";
 import { clearInput, initInput } from "./input.js";
 import { getLevelCount, getLevelDef, LEVELS } from "./level.js";
-import { getMeta } from "./meta.js";
+import { canStartLockdown, getMeta } from "./meta.js";
 import { draw } from "./render.js";
 import { SECTOR_THEMES, getSectorThemeCount } from "./sectorTheme.js";
 import {
@@ -111,7 +111,7 @@ export function startGame(mode = pendingMode, sector = pendingSector, opts = {})
     !!opts.practice ||
     pendingPractice ||
     (practiceMode && (state === "dead" || state === "won"));
-  if (!practice && mode === "lockdown" && !getMeta().hasCleared) {
+  if (!practice && mode === "lockdown" && !canStartLockdown(getMeta().hasCleared)) {
     announce("Clear the grid once to unlock LOCKDOWN.");
     sfx.ui();
     return;

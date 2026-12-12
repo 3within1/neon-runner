@@ -142,6 +142,24 @@ export function getBestClearTime() {
 }
 
 /**
+ * True when a full-campaign clear beats the stored PB (or no PB exists yet).
+ * Ties do not count as improved — matches recordClearTime's strict `<`.
+ * @param {number | null} prevBest
+ * @param {number} runElapsed
+ */
+export function isImprovedClearTime(prevBest, runElapsed) {
+  return prevBest === null || runElapsed < prevBest;
+}
+
+/**
+ * LOCKDOWN start gate: requires a prior normal clear.
+ * @param {boolean} hasCleared
+ */
+export function canStartLockdown(hasCleared) {
+  return !!hasCleared;
+}
+
+/**
  * Record a full-campaign clear time (seconds).
  * @param {number} durationSec
  * @returns {number | null}
@@ -150,7 +168,7 @@ export function recordClearTime(durationSec) {
   const t = Number(durationSec);
   if (!Number.isFinite(t) || t <= 0) return getBestClearTime();
   const prev = getBestClearTime();
-  if (prev === null || t < prev) {
+  if (isImprovedClearTime(prev, t)) {
     meta.bestClearTime = t;
     persist();
     return t;
