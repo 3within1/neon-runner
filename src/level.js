@@ -1,5 +1,6 @@
 import {
   COLORS,
+  GRAVITY,
   SCORE_ARMORED,
   SCORE_MINIBOSS,
   SCORE_REX,
@@ -1188,4 +1189,93 @@ export function projectileCanHurtPlayer(invuln) {
  */
 export function electricHazardPulse(nowSec, beatSec) {
   return 0.5 + 0.5 * Math.sin((nowSec * Math.PI * 2) / beatSec);
+}
+
+/** Hit-flash duration when a stomp chips an enemy without killing it. */
+export const STOMP_CHIP_FLASH = 0.35;
+
+/** Gravity multiplier while a boss is in an aerial slam. */
+export const BOSS_AIRBORNE_GRAVITY_MULT = 1.1;
+
+/**
+ * Advance boss vertical velocity during an airborne slam.
+ * @param {number} vy
+ * @param {number} dt
+ * @param {number} [gravity]
+ * @param {number} [mult]
+ */
+export function stepBossAirborneVy(
+  vy,
+  dt,
+  gravity = GRAVITY,
+  mult = BOSS_AIRBORNE_GRAVITY_MULT
+) {
+  return vy + gravity * mult * dt;
+}
+
+/**
+ * Grounded boss chase / charge velocity for one frame (pure; no SFX).
+ * @param {{
+ *   vx: number,
+ *   chargeCd: number,
+ *   charging: number,
+ *   dx: number,
+ *   dist: number,
+ *   inArena: boolean,
+ *   chaseSpeed: number,
+ *   chargeMult: number,
+ *   chargeDur: number,
+ *   chargeCdMax: number,
+ *   baseSpeed: number,
+ *   dt: number,
+ *   engageDist?: number,
+ *   chargeMinDist?: number,
+ *   chargeMaxDist?: number,
+ * }} args
+ * @returns {{ vx: number, charging: number, chargeCd: number, startedCharge: boolean }}
+ */
+export function resolveBossGroundChaseVx({
+  vx,
+  chargeCd,
+  charging,
+  dx,
+  dist,
+  inArena,
+  chaseSpeed,
+  chargeMult,
+  chargeDur,
+  chargeCdMax,
+  baseSpeed,
+  dt,
+  engageDist = 12,
+  chargeMinDist = 40,
+  chargeMaxDist = 480,
+}) {
+  let nextChargeCd = Math.max(0, chargeCd - dt);
+  let nextCharging = charging;
+  let nextVx = vx;
+  let startedCharge = false;
+
+  if (nextCharging > 0) {
+    nextCharging = Math.max(0, nextCharging - dt);
+    const dir = Math.sign(nextVx) || Math.sign(dx) || 1;
+    nextVx = dir * chaseSpeed * chargeMult;
+  } else if (inArena && dist > engageDist) {
+    nextVx = Math.sign(dx) * chaseSpeed;
+    if (dist > chargeMinDist && dist < chargeMaxDist && nextChargeCd <= 0) {
+      nextCharging = chargeDur;
+      nextChargeCd = chargeCdMax;
+      nextVx = Math.sign(dx) * chaseSpeed * chargeMult;
+      startedCharge = true;
+    }
+  } else if (!inArena) {
+    if (Math.abs(nextVx) < 1) nextVx = baseSpeed;
+  }
+
+  return {
+    vx: nextVx,
+    charging: nextCharging,
+    chargeCd: nextChargeCd,
+    startedCharge,
+  };
 }

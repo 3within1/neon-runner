@@ -35,8 +35,11 @@ import {
   minibossPhaseFromHp,
   projectileCanHurtPlayer,
   projectileExpired,
+  resolveBossGroundChaseVx,
   solidPlatforms,
+  stepBossAirborneVy,
   stepPatrol1D,
+  STOMP_CHIP_FLASH,
   tickCollapsePlatform,
   turretCanFire,
 } from "./level.js";
@@ -73,7 +76,9 @@ import {
   practiceMode,
   abilitiesForSector,
   comboBonusForStomp,
+  DEATH_REPLAY_INVULN,
   nextComboOnStomp,
+  PLAYER_HIT_SHAKE,
   resetRunStats,
   resetSectorElapsed,
   runElapsed,
@@ -104,6 +109,7 @@ import {
   ABILITY_STORY,
   BOSS_STORY,
   formatSectorClearTagline,
+  resolvePracticeClearPresentation,
   RUN_STORY,
 } from "./story.js";
 import { announce, setOverlay, updateHud, presentRunEnd } from "./ui.js";
@@ -111,6 +117,7 @@ import {
   considerScoreUnlocks,
   getBestClearTime,
   getUnlockedSector,
+  isImprovedClearTime,
   markCleared,
   recordClearTime,
   recordSectorTime,
@@ -290,7 +297,7 @@ export function hitPlayer(force = false) {
 
   const nextLives = lives - 1;
   setLives(Math.max(0, nextLives));
-  setShake(0.35);
+  setShake(PLAYER_HIT_SHAKE);
   addRunDeath();
   updateHud();
 
@@ -314,7 +321,7 @@ export function hitPlayer(force = false) {
         };
     beginReplayPlayback();
     setState("replaying");
-    player.invuln = Infinity;
+    player.invuln = DEATH_REPLAY_INVULN;
     return true;
   }
 
@@ -564,7 +571,7 @@ function updateBossChase(e, dt) {
   // Phase 2/3 aerial slam — stay inside arena X, land on floor under the boss.
   e.slamTimer = Math.max(0, e.slamTimer - dt);
   if (e.airborne) {
-    e.vy += GRAVITY * 1.1 * dt;
+    e.vy = stepBossAirborneVy(e.vy, dt);
     e.y += e.vy * dt;
     const nextX = e.x + Math.sign(dx) * chaseSpeed * 0.55 * dt;
     const clampedX = Math.max(e.minX, Math.min(e.maxX - e.w, nextX));
@@ -603,22 +610,24 @@ function updateBossChase(e, dt) {
     return;
   }
 
-  e.chargeCd = Math.max(0, e.chargeCd - dt);
-  if (e.charging > 0) {
-    e.charging = Math.max(0, e.charging - dt);
-    const dir = Math.sign(e.vx) || Math.sign(dx) || 1;
-    e.vx = dir * chaseSpeed * chargeMult;
-  } else if (inArena && dist > 12) {
-    e.vx = Math.sign(dx) * chaseSpeed;
-    if (dist > 40 && dist < 480 && e.chargeCd <= 0) {
-      e.charging = chargeDur;
-      e.chargeCd = chargeCd;
-      e.vx = Math.sign(dx) * chaseSpeed * chargeMult;
-      sfx.bossCharge();
-    }
-  } else if (!inArena) {
-    if (Math.abs(e.vx) < 1) e.vx = e.baseSpeed;
-  }
+  const chase = resolveBossGroundChaseVx({
+    vx: e.vx,
+    chargeCd: e.chargeCd,
+    charging: e.charging,
+    dx,
+    dist,
+    inArena,
+    chaseSpeed,
+    chargeMult,
+    chargeDur,
+    chargeCdMax: chargeCd,
+    baseSpeed: e.baseSpeed,
+    dt,
+  });
+  e.vx = chase.vx;
+  e.charging = chase.charging;
+  e.chargeCd = chase.chargeCd;
+  if (chase.startedCharge) sfx.bossCharge();
 
   e.x += e.vx * dt;
   if (e.x < e.minX) {
@@ -746,7 +755,7 @@ export function updateEnemies(dt) {
           announce(e.miniboss ? BOSS_STORY.sentinelDown : BOSS_STORY.down);
         }
       } else {
-        e.flash = 0.35;
+        e.flash = STOMP_CHIP_FLASH;
         setShake(e.boss ? 0.16 : 0.08);
         setHitStop(e.boss ? 0.1 : e.type === "armored" ? 0.08 : 0.04);
         sfx.stomp();
@@ -843,12 +852,13 @@ function completeSectorOrRun() {
     setState("won");
     stopMusic();
     sfx.win();
+    const practice = resolvePracticeClearPresentation();
     presentRunEnd(
       "won",
-      "PRACTICE CLEAR",
-      "Rex core jacked. Drill again or abort to title.",
-      "RETRY REX",
-      "REX CORE"
+      practice.title,
+      practice.tagline,
+      practice.button,
+      practice.eyebrow
     );
     return;
   }
@@ -886,7 +896,7 @@ function completeSectorOrRun() {
   considerScoreUnlocks(score);
   markCleared(runMode === "lockdown");
   const prevBest = getBestClearTime();
-  const improvedClear = prevBest === null || runElapsed < prevBest;
+  const improvedClear = isImprovedClearTime(prevBest, runElapsed);
   recordClearTime(runElapsed);
   setState("won");
   stopMusic();
