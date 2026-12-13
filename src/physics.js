@@ -81,6 +81,25 @@ export function shouldApplyRunClamp(dashTimer) {
   return dashTimer <= 0;
 }
 
+/** Tick dash cooldown toward ready (clamped at 0). */
+export function tickDashCd(dashCd, dt) {
+  return Math.max(0, dashCd - dt);
+}
+
+/**
+ * Facing while running: left wins when both held; neither keeps prior facing.
+ * (Dash aim uses resolveDashDir elsewhere — exclusive left/right, else facing.)
+ * @param {boolean} left
+ * @param {boolean} right
+ * @param {-1 | 1} facing
+ * @returns {-1 | 1}
+ */
+export function resolveFacingFromInput(left, right, facing) {
+  if (left) return -1;
+  if (right) return 1;
+  return facing;
+}
+
 /**
  * Impulse for a wall jump away from the clung face.
  * @param {-1 | 1} wallDir
