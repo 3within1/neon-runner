@@ -35,6 +35,7 @@ import {
   minibossPhaseFromHp,
   projectileCanHurtPlayer,
   projectileExpired,
+  resolveBossArenaWallBounce,
   solidPlatforms,
   stepPatrol1D,
   tickCollapsePlatform,
@@ -45,8 +46,10 @@ import {
   capWallSlideFall,
   integrateRunVelocity,
   resolveAxis,
+  resolveFacingFromInput,
   segmentHitsRect,
   shouldApplyRunClamp,
+  tickDashCd,
   wallClingDir,
   wallJumpVelocity,
 } from "./physics.js";
@@ -372,7 +375,7 @@ function tryWallJump() {
 export function updatePlayer(dt) {
   syncAbilities();
   tickCombo(dt);
-  player.dashCd = Math.max(0, player.dashCd - dt);
+  player.dashCd = tickDashCd(player.dashCd, dt);
 
   if (player.dashTimer > 0) {
     player.dashTimer = Math.max(0, player.dashTimer - dt);
@@ -386,8 +389,7 @@ export function updatePlayer(dt) {
     // A dash started this frame: keep its full velocity (don't run the normal
     // ground-movement accel/friction, which would clamp vx down to maxSpeed).
     if (shouldApplyRunClamp(player.dashTimer)) {
-      if (input.left) player.facing = -1;
-      else if (input.right) player.facing = 1;
+      player.facing = resolveFacingFromInput(input.left, input.right, player.facing);
       player.vx = integrateRunVelocity(player.vx, {
         left: input.left,
         right: input.right,
@@ -621,15 +623,10 @@ function updateBossChase(e, dt) {
   }
 
   e.x += e.vx * dt;
-  if (e.x < e.minX) {
-    e.x = e.minX;
-    e.vx = Math.abs(e.vx);
-    e.charging = 0;
-  } else if (e.x + e.w > e.maxX) {
-    e.x = e.maxX - e.w;
-    e.vx = -Math.abs(e.vx);
-    e.charging = 0;
-  }
+  const wall = resolveBossArenaWallBounce(e);
+  e.x = wall.x;
+  e.vx = wall.vx;
+  e.charging = wall.charging;
   constrainGroundedEnemy(e);
 }
 

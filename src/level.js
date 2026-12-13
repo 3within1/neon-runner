@@ -1189,3 +1189,26 @@ export function projectileCanHurtPlayer(invuln) {
 export function electricHazardPulse(nowSec, beatSec) {
   return 0.5 + 0.5 * Math.sin((nowSec * Math.PI * 2) / beatSec);
 }
+
+/**
+ * After integrating boss x by vx*dt, clamp to the arena and bounce off walls.
+ * Clears charging on contact so a charge cannot pin the boss into a corner.
+ * @param {{ x: number, w: number, vx: number, charging: number, minX: number, maxX: number }} e
+ * @returns {{ x: number, vx: number, charging: number, bounced: boolean }}
+ */
+export function resolveBossArenaWallBounce(e) {
+  let { x, vx, charging } = e;
+  let bounced = false;
+  if (x < e.minX) {
+    x = e.minX;
+    vx = Math.abs(vx);
+    charging = 0;
+    bounced = true;
+  } else if (x + e.w > e.maxX) {
+    x = e.maxX - e.w;
+    vx = -Math.abs(vx);
+    charging = 0;
+    bounced = true;
+  }
+  return { x, vx, charging, bounced };
+}
