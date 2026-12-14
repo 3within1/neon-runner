@@ -37,12 +37,14 @@ import {
   projectileExpired,
   solidPlatforms,
   stepPatrol1D,
+  tickBossSlamTimer,
   tickCollapsePlatform,
   turretCanFire,
 } from "./level.js";
 import {
   aabb,
   capWallSlideFall,
+  dashFrameInputClear,
   integrateRunVelocity,
   resolveAxis,
   segmentHitsRect,
@@ -378,9 +380,7 @@ export function updatePlayer(dt) {
     player.dashTimer = Math.max(0, player.dashTimer - dt);
     player.vx = player.dashDir * DASH_SPEED;
     player.vy = 0;
-    input.jumpPressed = false;
-    input.jumpReleased = false;
-    input.dashPressed = false;
+    Object.assign(input, dashFrameInputClear());
   } else {
     tryDash();
     // A dash started this frame: keep its full velocity (don't run the normal
@@ -562,7 +562,7 @@ function updateBossChase(e, dt) {
   }
 
   // Phase 2/3 aerial slam — stay inside arena X, land on floor under the boss.
-  e.slamTimer = Math.max(0, e.slamTimer - dt);
+  e.slamTimer = tickBossSlamTimer(e.slamTimer, dt);
   if (e.airborne) {
     e.vy += GRAVITY * 1.1 * dt;
     e.y += e.vy * dt;

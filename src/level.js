@@ -1189,3 +1189,13 @@ export function projectileCanHurtPlayer(invuln) {
 export function electricHazardPulse(nowSec, beatSec) {
   return 0.5 + 0.5 * Math.sin((nowSec * Math.PI * 2) / beatSec);
 }
+
+/**
+ * Aerial slam cooldown tick for Cyber-Rex. Clamps at zero so a large dt
+ * cannot leave a negative timer that would block the next slam forever.
+ * @param {number} slamTimer
+ * @param {number} dt
+ */
+export function tickBossSlamTimer(slamTimer, dt) {
+  return Math.max(0, slamTimer - dt);
+}
