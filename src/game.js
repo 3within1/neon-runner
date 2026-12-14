@@ -24,6 +24,8 @@ import {
   addRunElapsed,
   addTime,
   camera,
+  canStartFromState,
+  clampFrameDt,
   hitStop,
   level,
   levelIndex,
@@ -32,10 +34,12 @@ import {
   player,
   practiceMode,
   replayDuration,
+  resolveStartPractice,
   sampleReplayAt,
   setPracticeMode,
   setShakeOffset,
   setState,
+  shouldRunGameplaySim,
   state,
   tickCrack,
   tickHitStop,
@@ -106,11 +110,13 @@ function cueGameplayAudio(kind) {
  */
 export function startGame(mode = pendingMode, sector = pendingSector, opts = {}) {
   if (transitionLocked) return;
-  if (state !== "title" && state !== "dead" && state !== "won" && state !== "settings") return;
-  const practice =
-    !!opts.practice ||
-    pendingPractice ||
-    (practiceMode && (state === "dead" || state === "won"));
+  if (!canStartFromState(state)) return;
+  const practice = resolveStartPractice({
+    optsPractice: opts.practice,
+    pendingPractice,
+    practiceMode,
+    state,
+  });
   if (!practice && mode === "lockdown" && !getMeta().hasCleared) {
     announce("Clear the grid once to unlock LOCKDOWN.");
     sfx.ui();
@@ -290,7 +296,7 @@ function frame(now) {
 
 function stepFrame(now) {
   const rawDt = Math.max(0, (now - last) / 1000);
-  const dt = Math.min(0.033, rawDt);
+  const dt = clampFrameDt(rawDt);
   last = now;
   addTime(dt);
   tickCrack(dt);
@@ -301,9 +307,10 @@ function stepFrame(now) {
     updateCamera(dt);
     finalizeReplayIfDone(t);
   } else if (state === "playing") {
-    if (hitStop > 0) {
+    if (!shouldRunGameplaySim(hitStop)) {
       tickHitStop(dt);
     } else {
+      // Wall-clock run time keeps hitch spikes; sim uses the clamped dt.
       addRunElapsed(rawDt);
       updatePlayer(dt);
       if (state === "playing") updateCollapse(dt);

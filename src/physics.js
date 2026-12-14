@@ -82,6 +82,15 @@ export function shouldApplyRunClamp(dashTimer) {
 }
 
 /**
+ * Latch clears applied every frame while a dash is active so a buffered
+ * jump/dash cannot fire on the first post-dash frame.
+ * @returns {{ jumpPressed: false, jumpReleased: false, dashPressed: false }}
+ */
+export function dashFrameInputClear() {
+  return { jumpPressed: false, jumpReleased: false, dashPressed: false };
+}
+
+/**
  * Impulse for a wall jump away from the clung face.
  * @param {-1 | 1} wallDir
  */

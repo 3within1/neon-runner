@@ -409,3 +409,52 @@ export function noteFrameError(counts, err) {
   if (count % 300 === 0) return { key, kind: "repeat", count };
   return { key, kind: "silent", count };
 }
+
+/**
+ * Clamp a frame delta for simulation (caps hitch spikes; never negative).
+ * Callers that want wall-clock run time should keep the unclamped rawDt.
+ * @param {number} rawDt
+ * @param {number} [max]
+ */
+export function clampFrameDt(rawDt, max = 0.033) {
+  return Math.min(max, Math.max(0, rawDt));
+}
+
+/**
+ * Hit-stop freezes gameplay updates but not camera/HUD (caller keeps those).
+ * @param {number} hitStop
+ */
+export function shouldRunGameplaySim(hitStop) {
+  return !(hitStop > 0);
+}
+
+/**
+ * Jack-in is only allowed from title / end / settings screens.
+ * @param {string} state
+ */
+export function canStartFromState(state) {
+  return state === "title" || state === "dead" || state === "won" || state === "settings";
+}
+
+/**
+ * Practice latch for startGame: explicit opt, pending mode selection, or
+ * staying in practice after a dead/won retry.
+ * @param {{
+ *   optsPractice?: boolean,
+ *   pendingPractice?: boolean,
+ *   practiceMode?: boolean,
+ *   state: string,
+ * }} opts
+ */
+export function resolveStartPractice({
+  optsPractice = false,
+  pendingPractice = false,
+  practiceMode = false,
+  state,
+}) {
+  return (
+    !!optsPractice ||
+    !!pendingPractice ||
+    (!!practiceMode && (state === "dead" || state === "won"))
+  );
+}
