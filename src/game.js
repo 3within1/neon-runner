@@ -33,6 +33,8 @@ import {
   practiceMode,
   replayDuration,
   sampleReplayAt,
+  isOverlayMenuOpen,
+  resolveOverlayActionKind,
   setPracticeMode,
   setShakeOffset,
   setState,
@@ -163,26 +165,28 @@ export function continueToNextSector() {
 
 function onOverlayAction() {
   if (transitionLocked) return;
-  if (state === "cleared") continueToNextSector();
-  else if (state === "paused") resumeGame();
-  else if (state === "title") {
-    startGame("normal", getCampaignSector(), { practice: false });
-  } else if (state === "dead" || state === "won" || state === "settings") {
-    startGame(pendingMode, pendingSector, {
-      practice: pendingPractice || practiceMode,
-    });
+  switch (resolveOverlayActionKind(state)) {
+    case "continue":
+      continueToNextSector();
+      break;
+    case "resume":
+      resumeGame();
+      break;
+    case "start-campaign":
+      startGame("normal", getCampaignSector(), { practice: false });
+      break;
+    case "restart":
+      startGame(pendingMode, pendingSector, {
+        practice: pendingPractice || practiceMode,
+      });
+      break;
+    default:
+      break;
   }
 }
 
 function isMenuOpen() {
-  return (
-    state === "title" ||
-    state === "cleared" ||
-    state === "dead" ||
-    state === "won" ||
-    state === "paused" ||
-    state === "settings"
-  );
+  return isOverlayMenuOpen(state);
 }
 
 export function pauseGame() {
