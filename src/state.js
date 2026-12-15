@@ -257,6 +257,27 @@ export function tickInvuln(invuln, dt) {
   return Math.max(0, invuln - dt);
 }
 
+/** Overlay primary action for the current high-level game state, if any. */
+export function resolveOverlayActionKind(state) {
+  if (state === "cleared") return "continue";
+  if (state === "paused") return "resume";
+  if (state === "title") return "start-campaign";
+  if (state === "dead" || state === "won" || state === "settings") return "restart";
+  return null;
+}
+
+/** Whether a full-screen overlay menu is showing (blocks normal gameplay input). */
+export function isOverlayMenuOpen(state) {
+  return (
+    state === "title" ||
+    state === "cleared" ||
+    state === "dead" ||
+    state === "won" ||
+    state === "paused" ||
+    state === "settings"
+  );
+}
+
 /**
  * Wall-cling grace FSM: contact refreshes grace; loss of contact decays then clears dir.
  * @param {number} wallCling

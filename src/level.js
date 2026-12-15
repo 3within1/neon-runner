@@ -983,6 +983,24 @@ export function tickCollapsePlatform(p, dt) {
 }
 
 /**
+ * Count down boss charge cooldown; clamps at zero (large dt cannot go negative).
+ * @param {number} chargeCd
+ * @param {number} dt
+ */
+export function tickBossChargeCd(chargeCd, dt) {
+  return Math.max(0, chargeCd - dt);
+}
+
+/**
+ * Count down boss charge burst timer; clamps at zero (large dt cannot go negative).
+ * @param {number} charging
+ * @param {number} dt
+ */
+export function tickBossCharging(charging, dt) {
+  return Math.max(0, charging - dt);
+}
+
+/**
  * Laser duty-cycle used by hazard updates (on for the first 45% of each period).
  * @param {number} nowSec
  * @param {number} phase

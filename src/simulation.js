@@ -37,6 +37,8 @@ import {
   projectileExpired,
   solidPlatforms,
   stepPatrol1D,
+  tickBossChargeCd,
+  tickBossCharging,
   tickCollapsePlatform,
   turretCanFire,
 } from "./level.js";
@@ -603,9 +605,9 @@ function updateBossChase(e, dt) {
     return;
   }
 
-  e.chargeCd = Math.max(0, e.chargeCd - dt);
+  e.chargeCd = tickBossChargeCd(e.chargeCd, dt);
   if (e.charging > 0) {
-    e.charging = Math.max(0, e.charging - dt);
+    e.charging = tickBossCharging(e.charging, dt);
     const dir = Math.sign(e.vx) || Math.sign(dx) || 1;
     e.vx = dir * chaseSpeed * chargeMult;
   } else if (inArena && dist > 12) {
