@@ -409,3 +409,39 @@ export function noteFrameError(counts, err) {
   if (count % 300 === 0) return { key, kind: "repeat", count };
   return { key, kind: "silent", count };
 }
+
+/** Pause is only legal during active gameplay. */
+export function canPauseFromState(gameState) {
+  return gameState === "playing";
+}
+
+/** Resume is only legal from the pause overlay. */
+export function canResumeFromState(gameState) {
+  return gameState === "paused";
+}
+
+/**
+ * Esc / pause-key toggle routing.
+ * @returns {'pause' | 'resume' | null}
+ */
+export function resolvePauseToggleKind(gameState) {
+  if (gameState === "playing") return "pause";
+  if (gameState === "paused") return "resume";
+  return null;
+}
+
+/**
+ * Sector-clear "JACK DEEPER" may only fire from the cleared overlay.
+ * @param {GameState} gameState
+ */
+export function canContinueFromState(gameState) {
+  return gameState === "cleared";
+}
+
+/**
+ * Start / continue / overlay confirm must not re-enter while a transition is mid-flight.
+ * @param {boolean} locked
+ */
+export function canAcceptTransition(locked) {
+  return !locked;
+}

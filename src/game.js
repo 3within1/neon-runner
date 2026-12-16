@@ -24,6 +24,10 @@ import {
   addRunElapsed,
   addTime,
   camera,
+  canAcceptTransition,
+  canContinueFromState,
+  canPauseFromState,
+  canResumeFromState,
   hitStop,
   level,
   levelIndex,
@@ -32,6 +36,7 @@ import {
   player,
   practiceMode,
   replayDuration,
+  resolvePauseToggleKind,
   sampleReplayAt,
   setPracticeMode,
   setShakeOffset,
@@ -105,7 +110,7 @@ function cueGameplayAudio(kind) {
  * @param {{ practice?: boolean }} [opts]
  */
 export function startGame(mode = pendingMode, sector = pendingSector, opts = {}) {
-  if (transitionLocked) return;
+  if (!canAcceptTransition(transitionLocked)) return;
   if (state !== "title" && state !== "dead" && state !== "won" && state !== "settings") return;
   const practice =
     !!opts.practice ||
@@ -143,8 +148,8 @@ export function startGame(mode = pendingMode, sector = pendingSector, opts = {})
 }
 
 export function continueToNextSector() {
-  if (transitionLocked) return;
-  if (state !== "cleared") return;
+  if (!canAcceptTransition(transitionLocked)) return;
+  if (!canContinueFromState(state)) return;
   transitionLocked = true;
   try {
     clearInput();
@@ -162,7 +167,7 @@ export function continueToNextSector() {
 }
 
 function onOverlayAction() {
-  if (transitionLocked) return;
+  if (!canAcceptTransition(transitionLocked)) return;
   if (state === "cleared") continueToNextSector();
   else if (state === "paused") resumeGame();
   else if (state === "title") {
@@ -186,7 +191,7 @@ function isMenuOpen() {
 }
 
 export function pauseGame() {
-  if (state !== "playing") return;
+  if (!canPauseFromState(state)) return;
   setState("paused");
   stopMusic();
   clearInput();
@@ -196,7 +201,7 @@ export function pauseGame() {
 }
 
 export function resumeGame() {
-  if (state !== "paused") return;
+  if (!canResumeFromState(state)) return;
   clearInput();
   setState("playing");
   setOverlay(false, "NEON RUNNER", "", "JACK IN");
@@ -357,8 +362,16 @@ export function initGame(touchEls) {
     isMenuOpen,
     onStart: onOverlayAction,
     onPause: () => {
-      if (state === "playing") pauseGame();
-      else if (state === "paused") resumeGame();
+      switch (resolvePauseToggleKind(state)) {
+        case "pause":
+          pauseGame();
+          break;
+        case "resume":
+          resumeGame();
+          break;
+        default:
+          break;
+      }
     },
     touchLeft: touchEls.touchLeft,
     touchRight: touchEls.touchRight,
