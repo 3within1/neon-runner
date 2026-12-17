@@ -18,11 +18,18 @@ const touch = { left: false, right: false, jump: false, dash: false };
 /** @type {Record<string, string>} action -> code */
 let bindings = { ...DEFAULT_BINDINGS, ...getMeta().bindings };
 
-/** Reverse map code -> action */
-function codeMap() {
+/**
+ * Reverse map code → action, then fill secondary WASD / arrow / dash defaults
+ * for any codes that are not already bound (including after exclusive rebinds
+ * clear a primary code to "").
+ * @param {Record<string, string>} current
+ * @returns {Record<string, string>}
+ */
+export function buildCodeActionMap(current) {
   /** @type {Record<string, string>} */
   const map = {};
-  for (const [action, code] of Object.entries(bindings)) {
+  for (const [action, code] of Object.entries(current)) {
+    if (!code) continue;
     map[code] = action;
   }
   // Always allow WASD / arrows as secondary defaults unless remapped away
@@ -35,6 +42,36 @@ function codeMap() {
   if (!map.ShiftRight) map.ShiftRight = "dash";
   if (!map.KeyK) map.KeyK = "dash";
   return map;
+}
+
+/**
+ * When both strafe keys are held, keep only the most recently chosen direction
+ * so the runner does not cancel into a standstill.
+ * @param {boolean} left
+ * @param {boolean} right
+ * @param {'left' | 'right'} lastDir
+ * @returns {{ left: boolean, right: boolean }}
+ */
+export function resolveOpposedHorizontal(left, right, lastDir) {
+  if (left && right) {
+    return { left: lastDir === "left", right: lastDir === "right" };
+  }
+  return { left: !!left, right: !!right };
+}
+
+/**
+ * Remember the last exclusive horizontal intent for opposed-key resolution.
+ * @param {string} action
+ * @param {'left' | 'right'} lastDir
+ * @returns {'left' | 'right'}
+ */
+export function resolveLastDir(action, lastDir) {
+  if (action === "left" || action === "right") return action;
+  return lastDir;
+}
+
+function codeMap() {
+  return buildCodeActionMap(bindings);
 }
 
 let lastDir = "right";
@@ -70,13 +107,9 @@ function actionFromCodes() {
 
 function syncInput() {
   const { left, right, jump, dash } = actionFromCodes();
-  if (left && right) {
-    input.left = lastDir === "left";
-    input.right = lastDir === "right";
-  } else {
-    input.left = left;
-    input.right = right;
-  }
+  const horiz = resolveOpposedHorizontal(left, right, lastDir);
+  input.left = horiz.left;
+  input.right = horiz.right;
   input.jump = jump;
   input.dash = dash;
 }
@@ -138,8 +171,7 @@ function bindTouchButton(el, prop) {
   const set = (v) => {
     const before = actionFromCodes();
     touch[prop] = v;
-    if (prop === "left" && v) lastDir = "left";
-    if (prop === "right" && v) lastDir = "right";
+    if (v) lastDir = resolveLastDir(prop, lastDir);
     syncInput();
     if (prop === "jump") {
       if (v && !before.jump) input.jumpPressed = true;
@@ -222,8 +254,7 @@ export function initInput(options) {
     const before = actionFromCodes();
     const isNew = !heldCodes.has(e.code);
     heldCodes.add(e.code);
-    if (action === "left") lastDir = "left";
-    if (action === "right") lastDir = "right";
+    lastDir = resolveLastDir(action, lastDir);
     syncInput();
     if (action === "jump" && isNew && !before.jump) input.jumpPressed = true;
     if (action === "dash" && isNew && !before.dash) input.dashPressed = true;

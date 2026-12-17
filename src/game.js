@@ -23,6 +23,7 @@ import {
 import {
   addRunElapsed,
   addTime,
+  applyReplaySample,
   camera,
   hitStop,
   level,
@@ -32,6 +33,7 @@ import {
   player,
   practiceMode,
   replayDuration,
+  resolveAbortToTitleReset,
   sampleReplayAt,
   setPracticeMode,
   setShakeOffset,
@@ -207,10 +209,11 @@ export function resumeGame() {
 export function abortToTitle() {
   clearInput();
   stopMusic();
-  setPracticeMode(false);
-  pendingPractice = false;
-  resetRun(true, { mode: "normal", sector: 0, practice: false });
-  setState("title");
+  const reset = resolveAbortToTitleReset();
+  setPracticeMode(reset.practiceMode);
+  pendingPractice = reset.pendingPractice;
+  resetRun(true, reset.runOpts);
+  setState(reset.nextState);
   updateHud();
   showTitleModes();
   setTouchVisible(false);
@@ -249,14 +252,7 @@ export function demoTurrets() {
 }
 
 function syncReplayPose(t) {
-  const sample = sampleReplayAt(t);
-  if (!sample) return;
-  player.x = sample.x;
-  player.y = sample.y;
-  player.facing = sample.facing;
-  player.anim = sample.anim;
-  player.frame = sample.frame;
-  player.dashTimer = sample.dash ? 0.05 : 0;
+  applyReplaySample(player, sampleReplayAt(t));
 }
 
 let last = performance.now();

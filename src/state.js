@@ -174,6 +174,46 @@ export function sampleReplayAt(t) {
   return replayBuffer[i] || null;
 }
 
+/**
+ * Apply a recorded replay sample onto a player-like pose target.
+ * Dash is restored as a short timer so the dash silhouette shows for a frame.
+ * @param {{
+ *   x: number, y: number, facing: number, anim: string, frame: number, dashTimer: number
+ * }} target
+ * @param {null | {
+ *   x: number, y: number, facing: number, anim: string, frame: number, dash: boolean
+ * }} sample
+ * @returns {boolean}
+ */
+export function applyReplaySample(target, sample) {
+  if (!sample) return false;
+  target.x = sample.x;
+  target.y = sample.y;
+  target.facing = sample.facing;
+  target.anim = sample.anim;
+  target.frame = sample.frame;
+  target.dashTimer = sample.dash ? 0.05 : 0;
+  return true;
+}
+
+/**
+ * Aborting to title always drops practice and reboots a normal sector-0 run.
+ * @returns {{
+ *   practiceMode: boolean,
+ *   pendingPractice: boolean,
+ *   runOpts: { mode: 'normal', sector: number, practice: boolean },
+ *   nextState: 'title'
+ * }}
+ */
+export function resolveAbortToTitleReset() {
+  return {
+    practiceMode: false,
+    pendingPractice: false,
+    runOpts: { mode: "normal", sector: 0, practice: false },
+    nextState: "title",
+  };
+}
+
 export function addRunCoin(n = 1) {
   runCoins += n;
 }
