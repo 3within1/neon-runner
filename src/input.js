@@ -37,6 +37,42 @@ function codeMap() {
   return map;
 }
 
+/**
+ * Rising edge for jump/dash latches.
+ * Keyboard passes isNewPhysical from first-down of that code; touch passes the down flag.
+ * @param {boolean} wasHeld
+ * @param {boolean} [isNewPhysical]
+ */
+export function resolveEdgePress(wasHeld, isNewPhysical = true) {
+  return Boolean(isNewPhysical && !wasHeld);
+}
+
+/**
+ * Falling edge once every mapped source of the action is released.
+ * @param {boolean} wasHeld
+ * @param {boolean} isHeldNow
+ */
+export function resolveEdgeRelease(wasHeld, isHeldNow) {
+  return Boolean(wasHeld && !isHeldNow);
+}
+
+/**
+ * Pause is bound or Escape (always).
+ * @param {string} code
+ * @param {string | undefined} mappedAction
+ */
+export function isPauseHotkey(code, mappedAction) {
+  return mappedAction === "pause" || code === "Escape";
+}
+
+/**
+ * Overlay confirm keys (Enter / Space) while a menu is open.
+ * @param {string} code
+ */
+export function isOverlayConfirmKey(code) {
+  return code === "Enter" || code === "Space";
+}
+
 let lastDir = "right";
 /** @type {null | (() => void)} */
 let onStartRequest = null;
@@ -142,11 +178,13 @@ function bindTouchButton(el, prop) {
     if (prop === "right" && v) lastDir = "right";
     syncInput();
     if (prop === "jump") {
-      if (v && !before.jump) input.jumpPressed = true;
-      if (!v && before.jump && !actionFromCodes().jump) input.jumpReleased = true;
+      if (resolveEdgePress(before.jump, v)) input.jumpPressed = true;
+      if (resolveEdgeRelease(before.jump, actionFromCodes().jump)) {
+        input.jumpReleased = true;
+      }
     }
     if (prop === "dash") {
-      if (v && !before.dash) input.dashPressed = true;
+      if (resolveEdgePress(before.dash, v)) input.dashPressed = true;
     }
   };
   const down = (e) => {
@@ -196,7 +234,7 @@ export function initInput(options) {
     }
 
     const map = codeMap();
-    if (map[e.code] === "pause" || e.code === "Escape") {
+    if (isPauseHotkey(e.code, map[e.code])) {
       if (!isInteractiveTarget(e.target) && !e.repeat) {
         e.preventDefault();
         input.pausePressed = true;
@@ -206,7 +244,7 @@ export function initInput(options) {
     }
 
     if (
-      (e.code === "Enter" || e.code === "Space") &&
+      isOverlayConfirmKey(e.code) &&
       options.isMenuOpen() &&
       !isInteractiveTarget(e.target)
     ) {
@@ -225,8 +263,12 @@ export function initInput(options) {
     if (action === "left") lastDir = "left";
     if (action === "right") lastDir = "right";
     syncInput();
-    if (action === "jump" && isNew && !before.jump) input.jumpPressed = true;
-    if (action === "dash" && isNew && !before.dash) input.dashPressed = true;
+    if (action === "jump" && resolveEdgePress(before.jump, isNew)) {
+      input.jumpPressed = true;
+    }
+    if (action === "dash" && resolveEdgePress(before.dash, isNew)) {
+      input.dashPressed = true;
+    }
   });
 
   window.addEventListener("keyup", (e) => {
@@ -236,7 +278,7 @@ export function initInput(options) {
     const before = actionFromCodes();
     heldCodes.delete(e.code);
     syncInput();
-    if (action === "jump" && before.jump && !actionFromCodes().jump) {
+    if (action === "jump" && resolveEdgeRelease(before.jump, actionFromCodes().jump)) {
       input.jumpReleased = true;
     }
   });
