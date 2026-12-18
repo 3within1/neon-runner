@@ -32,6 +32,8 @@ import {
   player,
   practiceMode,
   replayDuration,
+  resolveRunModeLabel,
+  resolveTitleIdleCamera,
   sampleReplayAt,
   setPracticeMode,
   setShakeOffset,
@@ -43,6 +45,7 @@ import {
   setLives,
 } from "./state.js";
 import {
+  formatSectorUplinkAnnounce,
   getSectorStory,
   getSectorStoryCount,
   SECTOR_STORIES,
@@ -130,11 +133,22 @@ export function startGame(mode = pendingMode, sector = pendingSector, opts = {})
     const def = getLevelDef(levelIndex);
     const beat = getSectorStory(levelIndex);
     if (practice) {
-      announce(`Rex practice. ${beat.brief}`);
+      announce(
+        formatSectorUplinkAnnounce("practice", {
+          sector: def.sector,
+          name: def.name,
+          brief: beat.brief,
+        })
+      );
     } else {
-      const modeLabel =
-        mode === "lockdown" ? "Lockdown" : mode === "timeAttack" ? "Time trial" : "Run";
-      announce(`${modeLabel} started. Sector ${def.sector}: ${def.name}. ${beat.brief}`);
+      announce(
+        formatSectorUplinkAnnounce("start", {
+          modeLabel: resolveRunModeLabel(mode),
+          sector: def.sector,
+          name: def.name,
+          brief: beat.brief,
+        })
+      );
     }
     cueGameplayAudio("start");
   } finally {
@@ -154,7 +168,13 @@ export function continueToNextSector() {
     setTouchVisible(true);
     const def = getLevelDef(levelIndex);
     const beat = getSectorStory(levelIndex);
-    announce(`Uplink established. Sector ${def.sector}: ${def.name}. ${beat.brief}`);
+    announce(
+      formatSectorUplinkAnnounce("continue", {
+        sector: def.sector,
+        name: def.name,
+        brief: beat.brief,
+      })
+    );
     cueGameplayAudio("continue");
   } finally {
     transitionLocked = false;
@@ -317,8 +337,9 @@ function stepFrame(now) {
     updateCamera(dt);
     updateHud();
   } else if (state !== "paused") {
-    camera.x = (Math.sin(time * 0.15) * 0.5 + 0.5) * Math.max(0, level.width - W) * 0.2;
-    camera.y = 40;
+    const idle = resolveTitleIdleCamera(time, level.width, W);
+    camera.x = idle.x;
+    camera.y = idle.y;
     setShakeOffset(0, 0);
   }
 

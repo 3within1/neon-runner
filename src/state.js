@@ -409,3 +409,28 @@ export function noteFrameError(counts, err) {
   if (count % 300 === 0) return { key, kind: "repeat", count };
   return { key, kind: "silent", count };
 }
+
+/**
+ * Spoken mode label for jack-in announcements.
+ * @param {string} mode
+ */
+export function resolveRunModeLabel(mode) {
+  if (mode === "lockdown") return "Lockdown";
+  if (mode === "timeAttack") return "Time trial";
+  return "Run";
+}
+
+/**
+ * Gentle title-screen camera sway across the level width.
+ * @param {number} t
+ * @param {number} levelWidth
+ * @param {number} viewW
+ * @returns {{ x: number, y: number }}
+ */
+export function resolveTitleIdleCamera(t, levelWidth, viewW) {
+  const span = Math.max(0, levelWidth - viewW);
+  return {
+    x: (Math.sin(t * 0.15) * 0.5 + 0.5) * span * 0.2,
+    y: 40,
+  };
+}

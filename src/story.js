@@ -111,3 +111,21 @@ export function formatSectorClearTagline(index, score, next) {
   const beat = getSectorStory(index);
   return `${beat.clear} Next uplink: ${next.name}. DATA ${String(score).padStart(4, "0")}.`;
 }
+
+/**
+ * Jack-in / continue status-live lines (sector identity + brief).
+ * @param {'start' | 'continue' | 'practice'} kind
+ * @param {{
+ *   modeLabel?: string,
+ *   sector: number | string,
+ *   name: string,
+ *   brief: string,
+ * }} opts
+ */
+export function formatSectorUplinkAnnounce(kind, { modeLabel = "Run", sector, name, brief }) {
+  if (kind === "practice") return `Rex practice. ${brief}`;
+  if (kind === "continue") {
+    return `Uplink established. Sector ${sector}: ${name}. ${brief}`;
+  }
+  return `${modeLabel} started. Sector ${sector}: ${name}. ${brief}`;
+}
