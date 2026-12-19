@@ -409,3 +409,83 @@ export function noteFrameError(counts, err) {
   if (count % 300 === 0) return { key, kind: "repeat", count };
   return { key, kind: "silent", count };
 }
+
+/**
+ * Title picker sector clamp: never start past unlock or campaign end.
+ * @param {number} selected
+ * @param {number} unlocked
+ * @param {number} lastIndex
+ */
+export function clampCampaignSectorIndex(selected, unlocked, lastIndex) {
+  const cap = Math.min(lastIndex, unlocked);
+  const pick = Number.isFinite(selected) ? selected : 0;
+  return Math.max(0, Math.min(cap, pick));
+}
+
+/**
+ * Campaign advance guard: false at finale / past end.
+ * @param {number} currentIndex
+ * @param {number} levelCount
+ */
+export function hasNextSector(currentIndex, levelCount) {
+  return currentIndex + 1 < levelCount;
+}
+
+/**
+ * Stomp combo payout: next combo, DATA bonus, and whether to announce.
+ * @param {number} currentCombo
+ * @param {number} currentTimer
+ * @returns {{ nextCombo: number, bonus: number, shouldAnnounce: boolean, announceText: string | null }}
+ */
+export function resolveStompComboPayout(currentCombo, currentTimer) {
+  const nextCombo = nextComboOnStomp(currentCombo, currentTimer);
+  const bonus = comboBonusForStomp(nextCombo);
+  const shouldAnnounce = bonus > 0;
+  return {
+    nextCombo,
+    bonus,
+    shouldAnnounce,
+    announceText: shouldAnnounce ? `COMBO x${nextCombo}` : null,
+  };
+}
+
+/**
+ * Post-unlock SFX kind for jack-in vs continue / resume.
+ * @param {string} kind
+ * @returns {'start' | 'ui'}
+ */
+export function resolveGameplayUnlockSfx(kind) {
+  return kind === "start" ? "start" : "ui";
+}
+
+/**
+ * QA / recording layout for `?demo=turret` (Needle Path LOCKDOWN lane).
+ * @param {{
+ *   tile: number,
+ *   playerH: number,
+ *   levelWidth: number,
+ *   levelHeight: number,
+ *   viewW: number,
+ *   viewH: number,
+ * }} opts
+ */
+export function resolveTurretDemoLayout({
+  tile,
+  playerH,
+  levelWidth,
+  levelHeight,
+  viewW,
+  viewH,
+}) {
+  const playerX = 10.5 * tile;
+  const playerY = 10 * tile - playerH - 0.5;
+  return {
+    playerX,
+    playerY,
+    invuln: Infinity,
+    lives: 999,
+    fireCd: 0.05,
+    cameraX: Math.max(0, Math.min(levelWidth - viewW, playerX - viewW * 0.25)),
+    cameraY: Math.max(0, Math.min(levelHeight - viewH, playerY - 220)),
+  };
+}

@@ -60,6 +60,7 @@ import {
   startRebind,
 } from "./input.js";
 import {
+  clampCampaignSectorIndex,
   combo,
   preferTouch,
   practiceMode,
@@ -145,8 +146,11 @@ export function syncBestClear() {
 }
 
 function clampCampaignSector() {
-  const unlocked = Math.min(getLevelCount() - 1, getUnlockedSector());
-  campaignSector = Math.max(0, Math.min(unlocked, campaignSector));
+  campaignSector = clampCampaignSectorIndex(
+    campaignSector,
+    getUnlockedSector(),
+    getLevelCount() - 1
+  );
 }
 
 /** Selected campaign start sector on the title screen (0-based). */

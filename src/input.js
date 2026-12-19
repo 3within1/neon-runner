@@ -18,14 +18,12 @@ const touch = { left: false, right: false, jump: false, dash: false };
 /** @type {Record<string, string>} action -> code */
 let bindings = { ...DEFAULT_BINDINGS, ...getMeta().bindings };
 
-/** Reverse map code -> action */
-function codeMap() {
-  /** @type {Record<string, string>} */
-  const map = {};
-  for (const [action, code] of Object.entries(bindings)) {
-    map[code] = action;
-  }
-  // Always allow WASD / arrows as secondary defaults unless remapped away
+/**
+ * Fill WASD / arrows / secondary dash only when those codes are unmapped.
+ * Mutates and returns `map`.
+ * @param {Record<string, string>} map
+ */
+export function applySecondaryBindingDefaults(map) {
   if (!map.KeyA) map.KeyA = "left";
   if (!map.KeyD) map.KeyD = "right";
   if (!map.KeyW) map.KeyW = "jump";
@@ -35,6 +33,16 @@ function codeMap() {
   if (!map.ShiftRight) map.ShiftRight = "dash";
   if (!map.KeyK) map.KeyK = "dash";
   return map;
+}
+
+/** Reverse map code -> action */
+function codeMap() {
+  /** @type {Record<string, string>} */
+  const map = {};
+  for (const [action, code] of Object.entries(bindings)) {
+    map[code] = action;
+  }
+  return applySecondaryBindingDefaults(map);
 }
 
 let lastDir = "right";
