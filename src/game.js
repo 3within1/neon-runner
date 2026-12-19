@@ -40,6 +40,8 @@ import {
   tickCrack,
   tickHitStop,
   time,
+  resolveGameplayUnlockSfx,
+  resolveTurretDemoLayout,
   setLives,
 } from "./state.js";
 import {
@@ -94,7 +96,7 @@ function assertSectorTables() {
 function cueGameplayAudio(kind) {
   startMusic(levelIndex);
   void unlockAudio().then(() => {
-    if (kind === "start") sfx.start();
+    if (resolveGameplayUnlockSfx(kind) === "start") sfx.start();
     else sfx.ui();
   });
 }
@@ -232,19 +234,27 @@ export function demoTurrets() {
   setOverlay(false, "NEON RUNNER", "", "JACK IN");
   setTouchVisible(true);
   cueGameplayAudio("start");
-  player.x = 10.5 * TILE;
-  player.y = 10 * TILE - player.h - 0.5;
+  const layout = resolveTurretDemoLayout({
+    tile: TILE,
+    playerH: player.h,
+    levelWidth: level.width,
+    levelHeight: level.height,
+    viewW: W,
+    viewH: 540,
+  });
+  player.x = layout.playerX;
+  player.y = layout.playerY;
   player.vx = 0;
   player.vy = 0;
   player.onGround = true;
-  player.invuln = Infinity;
-  setLives(999);
+  player.invuln = layout.invuln;
+  setLives(layout.lives);
   if (!level.projectiles) level.projectiles = [];
   for (const e of level.enemies) {
-    if (e.turret) e.fireCd = 0.05;
+    if (e.turret) e.fireCd = layout.fireCd;
   }
-  camera.x = Math.max(0, Math.min(level.width - W, player.x - W * 0.25));
-  camera.y = Math.max(0, Math.min(level.height - 540, player.y - 220));
+  camera.x = layout.cameraX;
+  camera.y = layout.cameraY;
   announce("TURRET DEMO — LOCKDOWN guns. Amber turrets fire when you share their lane.");
 }
 

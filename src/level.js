@@ -728,6 +728,17 @@ export function getLevelCount() {
   return LEVELS.length;
 }
 
+/**
+ * Non-turrets must have a patrol span at least as wide as the body.
+ * Turrets sit on fixed pads (zero-width patrol) and skip this guard.
+ * @param {boolean} isTurret
+ * @param {number} span
+ * @param {number} size
+ */
+export function shouldValidatePatrolWidth(isTurret, span, size) {
+  return !isTurret && span < size;
+}
+
 export function getLevelDef(index = levelIndex) {
   if (index < 0 || index >= LEVELS.length) {
     throw new Error(`Invalid level index: ${index}`);
@@ -780,7 +791,7 @@ function spawnEnemy(tx, ty, minA, maxA, typeName = "drone") {
   const min = minA * TILE;
   const max = maxA * TILE;
   const size = def.axis === "y" ? def.h : def.w;
-  if (!isTurret && max - min < size) {
+  if (shouldValidatePatrolWidth(isTurret, max - min, size)) {
     throw new Error(
       `Enemy patrol too narrow in ${level.name || "level"} (${typeName}): [${minA}, ${maxA}]`
     );

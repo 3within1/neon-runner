@@ -72,8 +72,8 @@ import {
   reduceMotion,
   practiceMode,
   abilitiesForSector,
-  comboBonusForStomp,
-  nextComboOnStomp,
+  hasNextSector,
+  resolveStompComboPayout,
   resetRunStats,
   resetSectorElapsed,
   runElapsed,
@@ -250,8 +250,8 @@ export function resetRun(full = false, opts = {}) {
 
 export function advanceLevel() {
   if (runMode === "timeAttack") return false;
+  if (!hasNextSector(levelIndex, getLevelCount())) return false;
   const next = levelIndex + 1;
-  if (next >= getLevelCount()) return false;
   setLevelIndex(next);
   buildLevel(next);
   syncAbilities();
@@ -634,14 +634,13 @@ function updateBossChase(e, dt) {
 }
 
 function registerStomp(e) {
-  const next = nextComboOnStomp(combo, comboTimer);
-  setCombo(next);
+  const payout = resolveStompComboPayout(combo, comboTimer);
+  setCombo(payout.nextCombo);
   setComboTimer(COMBO_WINDOW);
-  const bonus = comboBonusForStomp(next);
-  if (bonus > 0) {
-    awardScore(bonus);
+  if (payout.shouldAnnounce) {
+    awardScore(payout.bonus);
     sfx.combo();
-    announce(`COMBO x${next}`);
+    announce(payout.announceText);
   }
 }
 
