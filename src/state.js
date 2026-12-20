@@ -409,3 +409,36 @@ export function noteFrameError(counts, err) {
   if (count % 300 === 0) return { key, kind: "repeat", count };
   return { key, kind: "silent", count };
 }
+
+/**
+ * Title / mode-row selection latch. Keeps unknown mode strings as-is (no coercion).
+ * @param {'normal' | 'lockdown' | 'timeAttack' | string} mode
+ * @param {number} [sector]
+ * @param {unknown} [practice]
+ * @returns {{ mode: typeof mode, sector: number, practice: boolean }}
+ */
+export function normalizePendingMode(mode, sector = 0, practice = false) {
+  return { mode, sector, practice: !!practice };
+}
+
+/**
+ * QA boot gate for `?demo=turret` (LOCKDOWN gun lane recordings).
+ * @param {URLSearchParams | { get?: (key: string) => string | null, demo?: string } | null | undefined} search
+ */
+export function isTurretDemoQuery(search) {
+  if (search == null) return false;
+  const demo =
+    typeof search.get === "function"
+      ? search.get("demo")
+      : /** @type {{ demo?: string }} */ (search).demo;
+  return demo === "turret";
+}
+
+/**
+ * HUD sector progress label (`01/07`).
+ * @param {number} levelIndex
+ * @param {number} levelCount
+ */
+export function formatSectorProgress(levelIndex, levelCount) {
+  return `${String(levelIndex + 1).padStart(2, "0")}/${String(levelCount).padStart(2, "0")}`;
+}
