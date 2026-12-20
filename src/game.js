@@ -28,7 +28,9 @@ import {
   level,
   levelIndex,
   addReplayElapsed,
+  isTurretDemoQuery,
   noteFrameError,
+  normalizePendingMode,
   player,
   practiceMode,
   replayDuration,
@@ -217,9 +219,10 @@ export function abortToTitle() {
 }
 
 export function setPendingMode(mode, sector = 0, practice = false) {
-  pendingMode = mode;
-  pendingSector = sector;
-  pendingPractice = !!practice;
+  const next = normalizePendingMode(mode, sector, practice);
+  pendingMode = next.mode;
+  pendingSector = next.sector;
+  pendingPractice = next.practice;
 }
 
 /**
@@ -375,7 +378,7 @@ export function initGame(touchEls) {
   setTouchVisible(false);
   requestAnimationFrame(frame);
 
-  if (new URLSearchParams(location.search).get("demo") === "turret") {
+  if (isTurretDemoQuery(new URLSearchParams(location.search))) {
     queueMicrotask(() => {
       demoTurrets();
       canvas?.focus({ preventScroll: true });

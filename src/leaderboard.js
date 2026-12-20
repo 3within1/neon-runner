@@ -272,3 +272,71 @@ export function formatRunBreakdown(stats) {
   const combo = stats.maxCombo ?? 0;
   return `DATA ${String(stats.score).padStart(4, "0")} · PACKS ${stats.coins} (+${packPts}) · KILLS ${stats.stomps} (+${killPts}) · SECTOR ${sectorLabel} · TIME ${clock} · DEATHS ${deaths} · COMBO ${combo} · ${mode}`;
 }
+
+/**
+ * End-screen payload for leaderboard / unlocks (1-based sector).
+ * @param {{
+ *   score: number,
+ *   coins: number,
+ *   stomps: number,
+ *   sectorIndex: number,
+ *   durationSec: number,
+ *   outcome: 'won' | 'dead',
+ *   deaths: number,
+ *   maxCombo: number,
+ *   mode: string,
+ * }} fields
+ */
+export function buildRunSnapshot(fields) {
+  return {
+    score: fields.score,
+    coins: fields.coins,
+    stomps: fields.stomps,
+    sector: fields.sectorIndex + 1,
+    durationSec: fields.durationSec,
+    outcome: fields.outcome,
+    deaths: fields.deaths,
+    maxCombo: fields.maxCombo,
+    mode: fields.mode,
+  };
+}
+
+/**
+ * Time Attack never prompts for TOP RUNS initials, even on a high DATA total.
+ * @param {boolean} isHigh
+ * @param {string} runMode
+ */
+export function shouldOfferScoreEntry(isHigh, runMode) {
+  return !!isHigh && runMode !== "timeAttack";
+}
+
+/**
+ * Tagline suffix after submitting initials to the local board.
+ * @param {string} baseTagline
+ * @param {number | null | undefined} rank
+ * @param {boolean} [isNewBest]
+ */
+export function formatScoreRankNote(baseTagline, rank, isNewBest = false) {
+  if (rank == null) {
+    return `${baseTagline} Run logged, but it did not place on TOP RUNS.`;
+  }
+  if (isNewBest) {
+    return `${baseTagline} NEW BEST — RANK #${rank}.`;
+  }
+  return `${baseTagline} RANK #${rank}.`;
+}
+
+/** Compact W/X mark for the TOP RUNS list. */
+export function leaderboardOutcomeGlyph(outcome) {
+  return outcome === "won" ? "W" : "X";
+}
+
+/**
+ * Hover title for a board row.
+ * @param {'won' | 'dead' | string} outcome
+ * @param {number} [sector]
+ */
+export function leaderboardOutcomeTitle(outcome, sector = 0) {
+  const sectorBit = sector ? ` · S${sector}` : "";
+  return outcome === "won" ? `Full clear${sectorBit}` : `System crash${sectorBit}`;
+}

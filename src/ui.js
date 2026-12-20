@@ -31,13 +31,18 @@ import {
 import { isAudioAvailable, isMuted, toggleMute, unlockAudio, sfx } from "./audio.js";
 import { APP_VERSION } from "./constants.js";
 import {
+  buildRunSnapshot,
   clearScores,
   formatRunBreakdown,
+  formatScoreRankNote,
   getLastInitials,
   getScores,
   isHighScore,
+  leaderboardOutcomeGlyph,
+  leaderboardOutcomeTitle,
   migrateScoreStorage,
   normalizeInitials,
+  shouldOfferScoreEntry,
   submitScore,
 } from "./leaderboard.js";
 import { getLevelCount, getLevelDef, LEVELS } from "./level.js";
@@ -61,6 +66,7 @@ import {
 } from "./input.js";
 import {
   combo,
+  formatSectorProgress,
   preferTouch,
   practiceMode,
   score,
@@ -111,7 +117,7 @@ export function updateHud() {
   if (killsEl) killsEl.textContent = String(runStomps).padStart(2, "0");
   livesEl.textContent = String(Math.max(0, lives)).padStart(2, "0");
   if (sectorEl) {
-    sectorEl.textContent = `${String(levelIndex + 1).padStart(2, "0")}/${String(getLevelCount()).padStart(2, "0")}`;
+    sectorEl.textContent = formatSectorProgress(levelIndex, getLevelCount());
   }
   if (timerEl) timerEl.textContent = formatClock(runElapsed);
   if (comboEl) {
@@ -278,17 +284,17 @@ export function initMuteControl() {
 }
 
 function snapshotRun(outcome) {
-  return {
+  return buildRunSnapshot({
     score,
     coins: runCoins,
     stomps: runStomps,
-    sector: levelIndex + 1,
+    sectorIndex: levelIndex,
     durationSec: runElapsed,
     outcome,
     deaths: runDeaths,
     maxCombo,
     mode: runMode,
-  };
+  });
 }
 
 function setRunSummary(text) {
@@ -332,12 +338,8 @@ function renderLeaderboard() {
     pts.textContent = String(entry.score).padStart(4, "0");
     const out = document.createElement("span");
     out.className = "lb-out";
-    out.textContent = entry.outcome === "won" ? "W" : "X";
-    const sectorBit = entry.sector ? ` · S${entry.sector}` : "";
-    out.title =
-      entry.outcome === "won"
-        ? `Full clear${sectorBit}`
-        : `System crash${sectorBit}`;
+    out.textContent = leaderboardOutcomeGlyph(entry.outcome);
+    out.title = leaderboardOutcomeTitle(entry.outcome, entry.sector);
     li.append(rank, name, pts, out);
     leaderboardListEl.appendChild(li);
   });
@@ -394,14 +396,7 @@ function commitPendingScore() {
 
   const panel = overlay.querySelector(".panel");
   const taglineEl = panel?.querySelector(".tagline");
-  let note = base;
-  if (result.rank != null) {
-    note = result.isNewBest
-      ? `${base} NEW BEST — RANK #${result.rank}.`
-      : `${base} RANK #${result.rank}.`;
-  } else {
-    note = `${base} Run logged, but it did not place on TOP RUNS.`;
-  }
+  const note = formatScoreRankNote(base, result.rank, result.isNewBest);
   if (taglineEl) taglineEl.textContent = note;
   announce(note);
   sfx.ui();
@@ -853,7 +848,7 @@ export function presentRunEnd(outcome, title, tagline, buttonLabel, eyebrow) {
     maxCombo: snap.maxCombo,
     mode: snap.mode,
   });
-  const qualifies = isHighScore(snap) && runMode !== "timeAttack";
+  const qualifies = shouldOfferScoreEntry(isHighScore(snap), runMode);
   pendingScore = qualifies
     ? {
         outcome,
