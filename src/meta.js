@@ -126,6 +126,16 @@ export function getUnlockedSector() {
   return Math.max(0, Math.floor(meta.unlockedSector) || 0);
 }
 
+/**
+ * REX PRACTICE unlocks once the finale sector is reachable or a full clear exists.
+ * @param {number} unlockedSector 0-based campaign unlock cursor
+ * @param {number} levelCount
+ * @param {boolean} hasCleared
+ */
+export function isRexPracticeUnlocked(unlockedSector, levelCount, hasCleared) {
+  return unlockedSector >= levelCount - 1 || !!hasCleared;
+}
+
 /** @param {number} index */
 export function unlockSector(index) {
   const next = Math.max(0, Math.floor(index));

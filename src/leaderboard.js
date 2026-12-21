@@ -22,10 +22,11 @@ const SCHEMA_VERSION = 3;
  */
 
 /**
+ * Sanitize one persisted/legacy board row into schema v3, or null if invalid.
  * @param {unknown} e
  * @returns {ScoreEntry | null}
  */
-function normalizeEntry(e) {
+export function normalizeEntry(e) {
   if (!e || typeof e !== "object") return null;
   const row = /** @type {Record<string, unknown>} */ (e);
   if (typeof row.score !== "number" || !Number.isFinite(row.score) || row.score < 0) return null;

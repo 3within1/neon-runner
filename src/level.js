@@ -1189,3 +1189,21 @@ export function projectileCanHurtPlayer(invuln) {
 export function electricHazardPulse(nowSec, beatSec) {
   return 0.5 + 0.5 * Math.sin((nowSec * Math.PI * 2) / beatSec);
 }
+
+/**
+ * Snap a boss onto the floor when its feet cross `ground`.
+ * Returns null while still airborne.
+ * @param {{ y: number, h: number }} e
+ * @param {number} ground
+ * @param {boolean} enraged
+ * @returns {null | { y: number, vy: number, airborne: false, slamTimer: number }}
+ */
+export function resolveBossSlamLanding(e, ground, enraged) {
+  if (e.y + e.h < ground) return null;
+  return {
+    y: ground - e.h,
+    vy: 0,
+    airborne: false,
+    slamTimer: enraged ? 1.1 : 1.6,
+  };
+}

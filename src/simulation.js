@@ -35,6 +35,7 @@ import {
   minibossPhaseFromHp,
   projectileCanHurtPlayer,
   projectileExpired,
+  resolveBossSlamLanding,
   solidPlatforms,
   stepPatrol1D,
   tickCollapsePlatform,
@@ -44,9 +45,11 @@ import {
   aabb,
   capWallSlideFall,
   integrateRunVelocity,
+  isLandingFall,
   resolveAxis,
   segmentHitsRect,
   shouldApplyRunClamp,
+  tickDashTimer,
   wallClingDir,
   wallJumpVelocity,
 } from "./physics.js";
@@ -375,7 +378,7 @@ export function updatePlayer(dt) {
   player.dashCd = Math.max(0, player.dashCd - dt);
 
   if (player.dashTimer > 0) {
-    player.dashTimer = Math.max(0, player.dashTimer - dt);
+    player.dashTimer = tickDashTimer(player.dashTimer, dt);
     player.vx = player.dashDir * DASH_SPEED;
     player.vy = 0;
     input.jumpPressed = false;
@@ -437,7 +440,7 @@ export function updatePlayer(dt) {
 
   player.prevX = player.x;
   player.prevY = player.y;
-  const falling = player.vy > 40;
+  const falling = isLandingFall(player.vy);
   const platforms = solidPlatforms();
 
   player.x += player.vx * dt;
@@ -576,11 +579,12 @@ function updateBossChase(e, dt) {
     }
     const floorY = floorYUnder(e, e.x + e.w * 0.5);
     const ground = floorY != null ? floorY : e.minY + e.h;
-    if (e.y + e.h >= ground) {
-      e.y = ground - e.h;
-      e.vy = 0;
-      e.airborne = false;
-      e.slamTimer = enraged ? 1.1 : 1.6;
+    const land = resolveBossSlamLanding(e, ground, enraged);
+    if (land) {
+      e.y = land.y;
+      e.vy = land.vy;
+      e.airborne = land.airborne;
+      e.slamTimer = land.slamTimer;
       setShake(0.22);
       sfx.bossCharge();
       constrainGroundedEnemy(e);

@@ -394,6 +394,24 @@ export function startingLivesForMode() {
 }
 
 /**
+ * TOP RUNS panel visibility on end/title overlays (never during practice).
+ * @param {string} gameState
+ * @param {boolean} practice
+ */
+export function shouldShowRunLeaderboard(gameState, practice) {
+  return !practice && (gameState === "title" || gameState === "dead" || gameState === "won");
+}
+
+/**
+ * Where SETTINGS → DONE returns: pause overlay mid-run, otherwise title.
+ * @param {string} gameState
+ * @returns {'paused' | 'title'}
+ */
+export function resolveSettingsReturn(gameState) {
+  return gameState === "paused" ? "paused" : "title";
+}
+
+/**
  * Deduped frame-error logging policy for the rAF loop (#18).
  * Mutates `counts` (message → occurrence). Returns whether/how to log.
  * @param {Map<string, number>} counts

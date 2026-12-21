@@ -49,13 +49,16 @@ import {
   getMeta,
   getSectorBestTime,
   getUnlockedSector,
+  isRexPracticeUnlocked,
   RUNNER_SKINS,
   saveMeta,
   setSkin,
 } from "./meta.js";
 import {
   applyBindings,
+  canAcceptMuteKeyEvent,
   getBindings,
+  isMuteHotkey,
   setRebindListener,
   startRebind,
 } from "./input.js";
@@ -63,8 +66,10 @@ import {
   combo,
   preferTouch,
   practiceMode,
+  resolveSettingsReturn,
   score,
   lives,
+  shouldShowRunLeaderboard,
   state,
   levelIndex,
   level,
@@ -266,11 +271,19 @@ export function initMuteControl() {
   hudMuteBtn?.addEventListener("click", handleMuteClick);
 
   window.addEventListener("keydown", (e) => {
-    if (e.code !== getBindings().mute && e.code !== "KeyM") return;
-    if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
-    if (e.target instanceof Element) {
-      const tag = e.target.tagName;
-      if (tag === "INPUT" || tag === "TEXTAREA" || e.target.isContentEditable) return;
+    if (!isMuteHotkey(e.code, getBindings().mute)) return;
+    const target = e.target instanceof Element ? e.target : null;
+    if (
+      !canAcceptMuteKeyEvent({
+        repeat: e.repeat,
+        metaKey: e.metaKey,
+        ctrlKey: e.ctrlKey,
+        altKey: e.altKey,
+        targetTag: target?.tagName,
+        isContentEditable: !!target?.isContentEditable,
+      })
+    ) {
+      return;
     }
     e.preventDefault();
     handleMuteClick();
@@ -518,7 +531,11 @@ function renderModeRow() {
     meta.hasCleared ? "Harder NG+ run" : "Unlock by clearing the grid once"
   );
   mk("TIME TRIAL", "timeAttack");
-  const rexUnlocked = getUnlockedSector() >= getLevelCount() - 1 || meta.hasCleared;
+  const rexUnlocked = isRexPracticeUnlocked(
+    getUnlockedSector(),
+    getLevelCount(),
+    meta.hasCleared
+  );
   mk(
     "REX PRACTICE",
     "normal",
@@ -697,7 +714,7 @@ function renderSettings() {
 }
 
 function openSettings() {
-  settingsReturn = state === "paused" ? "paused" : "title";
+  settingsReturn = resolveSettingsReturn(state);
   setState("settings");
   setModeRowVisible(false);
   setSectorSelectVisible(false);
@@ -901,8 +918,7 @@ export function setOverlay(show, title, tagline, buttonLabel, eyebrow) {
   syncMuteButton();
 
   if (show) {
-    const showBoard =
-      !practiceMode && (state === "title" || state === "dead" || state === "won");
+    const showBoard = shouldShowRunLeaderboard(state, practiceMode);
     if (state !== "paused" && state !== "settings") {
       setLeaderboardVisible(showBoard);
     }
