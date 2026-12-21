@@ -81,6 +81,19 @@ export function shouldApplyRunClamp(dashTimer) {
   return dashTimer <= 0;
 }
 
+/** Count down an active dash lock; clamps at zero (mirrors dash CD tick). */
+export function tickDashTimer(dashTimer, dt) {
+  return Math.max(0, dashTimer - dt);
+}
+
+/** Downward speed that counts as a real landing (feeds land SFX). */
+export const LANDING_FALL_VY = 40;
+
+/** True when vertical speed is fast enough to play a land sound. */
+export function isLandingFall(vy, threshold = LANDING_FALL_VY) {
+  return vy > threshold;
+}
+
 /**
  * Impulse for a wall jump away from the clung face.
  * @param {-1 | 1} wallDir

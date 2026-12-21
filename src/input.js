@@ -85,6 +85,33 @@ export function getBindings() {
   return { ...bindings };
 }
 
+/**
+ * Mute accepts the bound mute code and always KeyM (legacy / discoverability).
+ * @param {string} code
+ * @param {string} muteBinding
+ */
+export function isMuteHotkey(code, muteBinding) {
+  return code === muteBinding || code === "KeyM";
+}
+
+/**
+ * Gate mute keydown: ignore repeats, chords, and typing targets.
+ * @param {{
+ *   repeat?: boolean,
+ *   metaKey?: boolean,
+ *   ctrlKey?: boolean,
+ *   altKey?: boolean,
+ *   targetTag?: string,
+ *   isContentEditable?: boolean,
+ * }} opts
+ */
+export function canAcceptMuteKeyEvent(opts = {}) {
+  if (opts.repeat || opts.metaKey || opts.ctrlKey || opts.altKey) return false;
+  const tag = opts.targetTag || "";
+  if (tag === "INPUT" || tag === "TEXTAREA" || opts.isContentEditable) return false;
+  return true;
+}
+
 export function startRebind(action) {
   listeningAction = action;
 }
