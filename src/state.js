@@ -218,6 +218,42 @@ export function abilitiesForSector(sectorIndex) {
   };
 }
 
+/**
+ * Copy sector mobility flags onto the live player (every frame via syncAbilities).
+ * @param {{ maxAirJumps?: number, canDash?: boolean, canWallCling?: boolean }} playerSlice
+ * @param {{ maxAirJumps: number, canDash: boolean, canWallCling: boolean }} abilities
+ */
+export function applyMobilityFlags(playerSlice, abilities) {
+  playerSlice.maxAirJumps = abilities.maxAirJumps;
+  playerSlice.canDash = abilities.canDash;
+  playerSlice.canWallCling = abilities.canWallCling;
+  return playerSlice;
+}
+
+/**
+ * Title mode-row start sector: Rex practice → last, LOCKDOWN → 0, else campaign cursor.
+ * @param {string} mode
+ * @param {{ practice?: boolean, campaignSector: number, lastSectorIndex: number }} opts
+ */
+export function resolveModeStartSector(mode, opts) {
+  if (opts.practice) return opts.lastSectorIndex;
+  if (mode === "lockdown") return 0;
+  return opts.campaignSector;
+}
+
+/**
+ * Wrap a time-trial sector carousel step (prev/next).
+ * @param {number} index
+ * @param {number} delta
+ * @param {number} levelCount
+ */
+export function stepTrialSectorIndex(index, delta, levelCount) {
+  if (!Number.isFinite(levelCount) || levelCount <= 0) return 0;
+  const base = Number.isFinite(index) ? index : 0;
+  const d = Number.isFinite(delta) ? delta : 0;
+  return ((base + d) % levelCount + levelCount) % levelCount;
+}
+
 export function setCombo(n) {
   combo = n;
   if (n > maxCombo) maxCombo = n;

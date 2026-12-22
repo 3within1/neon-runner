@@ -272,3 +272,38 @@ export function formatRunBreakdown(stats) {
   const combo = stats.maxCombo ?? 0;
   return `DATA ${String(stats.score).padStart(4, "0")} · PACKS ${stats.coins} (+${packPts}) · KILLS ${stats.stomps} (+${killPts}) · SECTOR ${sectorLabel} · TIME ${clock} · DEATHS ${deaths} · COMBO ${combo} · ${mode}`;
 }
+
+/**
+ * Build the submitScore DTO from a pending initials prompt, or null when none.
+ * @param {null | {
+ *   score: number,
+ *   outcome: 'won' | 'dead',
+ *   sector?: number,
+ *   coins?: number,
+ *   stomps?: number,
+ *   durationSec?: number,
+ * }} pending
+ * @param {string} initials
+ */
+export function buildScoreSubmitPayload(pending, initials) {
+  if (!pending) return null;
+  return {
+    score: pending.score,
+    initials,
+    outcome: pending.outcome,
+    sector: pending.sector,
+    coins: pending.coins,
+    stomps: pending.stomps,
+    durationSec: pending.durationSec,
+  };
+}
+
+/**
+ * Leaderboard row tooltip for W/X outcome glyphs.
+ * @param {'won' | 'dead' | string} outcome
+ * @param {number | string | undefined | null} sector
+ */
+export function formatLeaderboardOutcomeTooltip(outcome, sector) {
+  const sectorBit = sector ? ` · S${sector}` : "";
+  return outcome === "won" ? `Full clear${sectorBit}` : `System crash${sectorBit}`;
+}

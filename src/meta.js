@@ -194,6 +194,15 @@ export function formatClock(sec) {
   return `${mins}:${String(secs).padStart(2, "0")}.${String(ms).padStart(2, "0")}`;
 }
 
+/**
+ * Time-trial picker label: sector name + best clear or placeholder dashes.
+ * @param {string} name
+ * @param {number} bestSec
+ */
+export function formatTrialSectorLabel(name, bestSec) {
+  return `${name} · BEST ${bestSec > 0 ? formatClock(bestSec) : "--:--.--"}`;
+}
+
 export const RUNNER_SKINS = {
   default: {
     id: "default",

@@ -2,10 +2,10 @@ import { TILE } from "./constants.js";
 import { canvas, startBtn, W } from "./dom.js";
 import { getMusicThemeCount, initAudio, sfx, startMusic, stopMusic, unlockAudio } from "./audio.js";
 import { clearInput, initInput } from "./input.js";
-import { getLevelCount, getLevelDef, LEVELS } from "./level.js";
+import { collectSectorTableIssues, getLevelCount, getLevelDef, LEVELS } from "./level.js";
 import { getMeta } from "./meta.js";
 import { draw } from "./render.js";
-import { SECTOR_THEMES, getSectorThemeCount } from "./sectorTheme.js";
+import { SECTOR_THEMES } from "./sectorTheme.js";
 import {
   advanceLevel,
   finalizeReplayIfDone,
@@ -44,7 +44,6 @@ import {
 } from "./state.js";
 import {
   getSectorStory,
-  getSectorStoryCount,
   SECTOR_STORIES,
 } from "./story.js";
 import {
@@ -67,26 +66,18 @@ let pendingSector = 0;
 let pendingPractice = false;
 
 function assertSectorTables() {
-  const n = getLevelCount();
-  const themes = getSectorThemeCount();
-  const music = getMusicThemeCount();
-  const stories = getSectorStoryCount();
-  if (themes !== n || music !== n || stories !== n) {
-    console.error(
-      `[neon-runner] sector table length mismatch: levels=${n} sectorThemes=${themes} music=${music} stories=${stories}`
-    );
-  }
-  const limit = Math.min(n, themes, SECTOR_THEMES.length, LEVELS.length, SECTOR_STORIES.length);
-  for (let i = 0; i < limit; i++) {
-    if (LEVELS[i].id !== SECTOR_THEMES[i].id || LEVELS[i].name !== SECTOR_THEMES[i].name) {
-      console.error(
-        `[neon-runner] sector identity mismatch at ${i}: level=${LEVELS[i].id}/${LEVELS[i].name} theme=${SECTOR_THEMES[i].id}/${SECTOR_THEMES[i].name}`
-      );
-    }
-    if (LEVELS[i].id !== SECTOR_STORIES[i].id || LEVELS[i].name !== SECTOR_STORIES[i].name) {
-      console.error(
-        `[neon-runner] sector story mismatch at ${i}: level=${LEVELS[i].id}/${LEVELS[i].name} story=${SECTOR_STORIES[i].id}/${SECTOR_STORIES[i].name}`
-      );
+  for (const issue of collectSectorTableIssues({
+    levels: LEVELS,
+    themes: SECTOR_THEMES,
+    stories: SECTOR_STORIES,
+    musicCount: getMusicThemeCount(),
+  })) {
+    if (issue.kind === "length") {
+      console.error(`[neon-runner] sector table length mismatch: ${issue.detail}`);
+    } else if (issue.kind === "theme-identity") {
+      console.error(`[neon-runner] sector identity mismatch at ${issue.index}: ${issue.detail}`);
+    } else {
+      console.error(`[neon-runner] sector story mismatch at ${issue.index}: ${issue.detail}`);
     }
   }
 }

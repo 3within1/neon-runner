@@ -96,6 +96,11 @@ export function getSectorStoryCount() {
   return SECTOR_STORIES.length;
 }
 
+/** Fresh latch bag so full resetRun can re-fire ability unlock announces. */
+export function emptyAbilityAnnounced() {
+  return { wallCling: false, doubleJump: false, dash: false };
+}
+
 /** @param {number} index */
 export function getSectorStory(index) {
   return SECTOR_STORIES[index] ?? SECTOR_STORIES[0];

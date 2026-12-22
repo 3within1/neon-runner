@@ -18,7 +18,7 @@ import {
 import { W, H } from "./dom.js";
 import { input } from "./input.js";
 import {
-  armCollapsePlatform,
+  armCollapseUnderPlayer,
   advanceProjectile,
   bossPhaseFromHp,
   buildLevel,
@@ -72,6 +72,7 @@ import {
   reduceMotion,
   practiceMode,
   abilitiesForSector,
+  applyMobilityFlags,
   comboBonusForStomp,
   nextComboOnStomp,
   resetRunStats,
@@ -103,6 +104,7 @@ import {
 import {
   ABILITY_STORY,
   BOSS_STORY,
+  emptyAbilityAnnounced,
   formatSectorClearTagline,
   RUN_STORY,
 } from "./story.js";
@@ -118,9 +120,7 @@ import {
 } from "./meta.js";
 import { getSectorTheme } from "./sectorTheme.js";
 
-let abilityAnnouncedWall = false;
-let abilityAnnouncedDouble = false;
-let abilityAnnouncedDash = false;
+let abilityAnnounced = emptyAbilityAnnounced();
 /** @type {null | { title: string, tagline: string, button: string, eyebrow?: string, outcome: 'won' | 'dead' }} */
 let pendingEnd = null;
 
@@ -140,20 +140,17 @@ export function setCheckpoint(x, y) {
 }
 
 function syncAbilities() {
-  const { maxAirJumps, canDash, canWallCling } = abilitiesForSector(levelIndex);
-  player.maxAirJumps = maxAirJumps;
-  player.canDash = canDash;
-  player.canWallCling = canWallCling;
-  if (player.canWallCling && !abilityAnnouncedWall) {
-    abilityAnnouncedWall = true;
+  applyMobilityFlags(player, abilitiesForSector(levelIndex));
+  if (player.canWallCling && !abilityAnnounced.wallCling) {
+    abilityAnnounced.wallCling = true;
     announce(ABILITY_STORY.wallCling);
   }
-  if (player.maxAirJumps > 0 && !abilityAnnouncedDouble) {
-    abilityAnnouncedDouble = true;
+  if (player.maxAirJumps > 0 && !abilityAnnounced.doubleJump) {
+    abilityAnnounced.doubleJump = true;
     announce(ABILITY_STORY.doubleJump);
   }
-  if (player.canDash && !abilityAnnouncedDash) {
-    abilityAnnouncedDash = true;
+  if (player.canDash && !abilityAnnounced.dash) {
+    abilityAnnounced.dash = true;
     announce(ABILITY_STORY.dash);
   }
 }
@@ -230,9 +227,7 @@ export function resetRun(full = false, opts = {}) {
     setScore(0);
     setLives(startingLivesForMode());
     resetRunStats();
-    abilityAnnouncedWall = false;
-    abilityAnnouncedDouble = false;
-    abilityAnnouncedDash = false;
+    abilityAnnounced = emptyAbilityAnnounced();
     pendingEnd = null;
   }
   buildLevel(levelIndex);
@@ -462,13 +457,7 @@ export function updatePlayer(dt) {
     }
     // Collapse platforms underfoot
     for (const p of level.platforms) {
-      if (
-        player.x + player.w > p.x &&
-        player.x < p.x + p.w &&
-        Math.abs(player.y + player.h - p.y) < 3
-      ) {
-        armCollapsePlatform(p);
-      }
+      armCollapseUnderPlayer(player, p);
     }
   }
 
