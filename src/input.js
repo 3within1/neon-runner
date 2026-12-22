@@ -52,20 +52,30 @@ function isInteractiveTarget(el) {
   return Boolean(el.closest("button, a, input, textarea, select, [role='button']"));
 }
 
-function actionFromCodes() {
-  const map = codeMap();
-  let left = touch.left;
-  let right = touch.right;
-  let jump = touch.jump;
-  let dash = touch.dash;
-  for (const code of heldCodes) {
-    const action = map[code];
+/**
+ * OR keyboard held codes with on-screen touch flags into physical actions.
+ * Opposed left+right resolution happens later in syncInput.
+ * @param {Record<string, string>} codeToAction
+ * @param {Iterable<string>} held
+ * @param {{ left?: boolean, right?: boolean, jump?: boolean, dash?: boolean }} touchFlags
+ */
+export function mergePhysicalActions(codeToAction, held, touchFlags) {
+  let left = !!touchFlags.left;
+  let right = !!touchFlags.right;
+  let jump = !!touchFlags.jump;
+  let dash = !!touchFlags.dash;
+  for (const code of held) {
+    const action = codeToAction[code];
     if (action === "left") left = true;
     else if (action === "right") right = true;
     else if (action === "jump") jump = true;
     else if (action === "dash") dash = true;
   }
   return { left, right, jump, dash };
+}
+
+function actionFromCodes() {
+  return mergePhysicalActions(codeMap(), heldCodes, touch);
 }
 
 function syncInput() {

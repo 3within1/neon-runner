@@ -31,7 +31,9 @@ import {
 import { isAudioAvailable, isMuted, toggleMute, unlockAudio, sfx } from "./audio.js";
 import { APP_VERSION } from "./constants.js";
 import {
+  buildScoreSubmitPayload,
   clearScores,
+  formatLeaderboardOutcomeTooltip,
   formatRunBreakdown,
   getLastInitials,
   getScores,
@@ -44,6 +46,7 @@ import { getLevelCount, getLevelDef, LEVELS } from "./level.js";
 import {
   considerScoreUnlocks,
   formatClock,
+  formatTrialSectorLabel,
   getActiveSkin,
   getBestClearTime,
   getMeta,
@@ -63,6 +66,7 @@ import {
   combo,
   preferTouch,
   practiceMode,
+  resolveModeStartSector,
   score,
   lives,
   state,
@@ -75,6 +79,7 @@ import {
   maxCombo,
   runMode,
   setState,
+  stepTrialSectorIndex,
 } from "./state.js";
 
 /**
@@ -333,11 +338,7 @@ function renderLeaderboard() {
     const out = document.createElement("span");
     out.className = "lb-out";
     out.textContent = entry.outcome === "won" ? "W" : "X";
-    const sectorBit = entry.sector ? ` · S${entry.sector}` : "";
-    out.title =
-      entry.outcome === "won"
-        ? `Full clear${sectorBit}`
-        : `System crash${sectorBit}`;
+    out.title = formatLeaderboardOutcomeTooltip(entry.outcome, entry.sector);
     li.append(rank, name, pts, out);
     leaderboardListEl.appendChild(li);
   });
@@ -363,16 +364,7 @@ function hideScorePrompt() {
 }
 
 function pendingPayload(initials) {
-  if (!pendingScore) return null;
-  return {
-    score: pendingScore.score,
-    initials,
-    outcome: pendingScore.outcome,
-    sector: pendingScore.sector,
-    coins: pendingScore.coins,
-    stomps: pendingScore.stomps,
-    durationSec: pendingScore.durationSec,
-  };
+  return buildScoreSubmitPayload(pendingScore, initials);
 }
 
 function flushPendingScore() {
@@ -497,15 +489,12 @@ function renderModeRow() {
         renderTrialPicker();
         return;
       }
-      if (practice) {
-        onModeStart?.(mode, getLevelCount() - 1, true);
-        return;
-      }
-      if (mode === "lockdown") {
-        onModeStart?.(mode, 0, false);
-        return;
-      }
-      onModeStart?.(mode, campaignSector, false);
+      const startSector = resolveModeStartSector(mode, {
+        practice,
+        campaignSector,
+        lastSectorIndex: getLevelCount() - 1,
+      });
+      onModeStart?.(mode, startSector, !!practice);
     });
     modeRowEl.appendChild(btn);
   };
@@ -546,7 +535,7 @@ function renderTrialPicker() {
   label.className = "trial-label";
   const def = LEVELS[trialSector];
   const best = getSectorBestTime(trialSector);
-  label.textContent = `${def.name} · BEST ${best > 0 ? formatClock(best) : "--:--.--"}`;
+  label.textContent = formatTrialSectorLabel(def.name, best);
   modeRowEl.appendChild(label);
 
   const row = document.createElement("div");
@@ -556,7 +545,7 @@ function renderTrialPicker() {
   prev.textContent = "◀";
   prev.addEventListener("click", (e) => {
     e.stopPropagation();
-    trialSector = (trialSector + LEVELS.length - 1) % LEVELS.length;
+    trialSector = stepTrialSectorIndex(trialSector, -1, LEVELS.length);
     renderTrialPicker();
   });
   const go = document.createElement("button");
@@ -572,7 +561,7 @@ function renderTrialPicker() {
   next.textContent = "▶";
   next.addEventListener("click", (e) => {
     e.stopPropagation();
-    trialSector = (trialSector + 1) % LEVELS.length;
+    trialSector = stepTrialSectorIndex(trialSector, 1, LEVELS.length);
     renderTrialPicker();
   });
   row.append(prev, go, next);

@@ -937,6 +937,20 @@ export function solidPlatforms() {
 }
 
 /**
+ * True when the player's feet sit on this platform's top lip (collapse arm gate).
+ * @param {{ x: number, y: number, w: number, h: number }} playerBox
+ * @param {{ x: number, y: number, w: number }} platform
+ * @param {number} [tolerancePx=3]
+ */
+export function isStandingOnPlatformLip(playerBox, platform, tolerancePx = 3) {
+  return (
+    playerBox.x + playerBox.w > platform.x &&
+    playerBox.x < platform.x + platform.w &&
+    Math.abs(playerBox.y + playerBox.h - platform.y) < tolerancePx
+  );
+}
+
+/**
  * Arm a collapse platform when the player lands on it (idempotent while armed).
  * @param {{ kind?: string, fallen?: boolean, collapseTimer?: number }} p
  * @returns {boolean} true if this platform is a live collapse tile
@@ -945,6 +959,63 @@ export function armCollapsePlatform(p) {
   if (p.kind !== "collapse" || p.fallen) return false;
   if (p.collapseTimer <= 0) p.collapseTimer = 0.45;
   return true;
+}
+
+/**
+ * Arm this platform when the grounded player is standing on its top lip.
+ * @param {{ x: number, y: number, w: number, h: number }} playerBox
+ * @param {{ x: number, y: number, w: number, kind?: string, fallen?: boolean, collapseTimer?: number }} platform
+ * @param {number} [tolerancePx=3]
+ * @returns {boolean} true when armCollapsePlatform ran and accepted the pad
+ */
+export function armCollapseUnderPlayer(playerBox, platform, tolerancePx = 3) {
+  if (!isStandingOnPlatformLip(playerBox, platform, tolerancePx)) return false;
+  return armCollapsePlatform(platform);
+}
+
+/**
+ * Collect length / identity drifts across LEVELS, themes, stories, and music.
+ * Pure so Node tests can inject mismatched fixtures; game.js only logs results.
+ * @param {{
+ *   levels: { id: string, name: string }[],
+ *   themes: { id: string, name: string }[],
+ *   stories: { id: string, name: string }[],
+ *   musicCount: number,
+ * }} tables
+ * @returns {{ kind: 'length' | 'theme-identity' | 'story-identity', index?: number, detail: string }[]}
+ */
+export function collectSectorTableIssues(tables) {
+  const levels = tables.levels || [];
+  const themes = tables.themes || [];
+  const stories = tables.stories || [];
+  const musicCount = tables.musicCount;
+  const n = levels.length;
+  /** @type {{ kind: 'length' | 'theme-identity' | 'story-identity', index?: number, detail: string }[]} */
+  const issues = [];
+  if (themes.length !== n || musicCount !== n || stories.length !== n) {
+    issues.push({
+      kind: "length",
+      detail: `levels=${n} sectorThemes=${themes.length} music=${musicCount} stories=${stories.length}`,
+    });
+  }
+  const limit = Math.min(n, themes.length, stories.length);
+  for (let i = 0; i < limit; i++) {
+    if (levels[i].id !== themes[i].id || levels[i].name !== themes[i].name) {
+      issues.push({
+        kind: "theme-identity",
+        index: i,
+        detail: `level=${levels[i].id}/${levels[i].name} theme=${themes[i].id}/${themes[i].name}`,
+      });
+    }
+    if (levels[i].id !== stories[i].id || levels[i].name !== stories[i].name) {
+      issues.push({
+        kind: "story-identity",
+        index: i,
+        detail: `level=${levels[i].id}/${levels[i].name} story=${stories[i].id}/${stories[i].name}`,
+      });
+    }
+  }
+  return issues;
 }
 
 /**
