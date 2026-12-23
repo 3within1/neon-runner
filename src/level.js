@@ -775,7 +775,7 @@ function spawnEnemy(tx, ty, minA, maxA, typeName = "drone") {
   }
 
   const isTurret = !!def.turret;
-  if (isTurret && runMode !== "lockdown") return;
+  if (!shouldSpawnEnemyForRunMode(runMode, isTurret)) return;
 
   const min = minA * TILE;
   const max = maxA * TILE;
@@ -980,6 +980,15 @@ export function tickCollapsePlatform(p, dt) {
   } else {
     p.shake = 0;
   }
+}
+
+/**
+ * Turrets are LOCKDOWN-only; every other enemy type always spawns.
+ * @param {string} mode
+ * @param {boolean} isTurret
+ */
+export function shouldSpawnEnemyForRunMode(mode, isTurret) {
+  return !isTurret || mode === "lockdown";
 }
 
 /**

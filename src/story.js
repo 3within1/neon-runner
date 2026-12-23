@@ -111,3 +111,8 @@ export function formatSectorClearTagline(index, score, next) {
   const beat = getSectorStory(index);
   return `${beat.clear} Next uplink: ${next.name}. DATA ${String(score).padStart(4, "0")}.`;
 }
+
+/** Title-screen hint when LOCKDOWN is still gated behind a full-grid clear. */
+export function lockdownLockedAnnounce() {
+  return "Clear the grid once to unlock LOCKDOWN.";
+}

@@ -97,6 +97,7 @@ import {
   tickCombo,
   tickCoyote,
   tickInvuln,
+  formatExtraLifeAnnounce,
   tickJumpBuffer,
   tickWallClingGrace,
 } from "./state.js";
@@ -126,9 +127,9 @@ let pendingEnd = null;
 
 function awardScore(delta) {
   const gained = addScore(delta);
-  if (gained > 0) {
-    const label = gained === 1 ? "EXTRA LIFE" : `${gained} EXTRA LIVES`;
-    announce(`${label}. Lives ${lives}.`);
+  const line = formatExtraLifeAnnounce(gained, lives);
+  if (line) {
+    announce(line);
     sfx.extraLife();
   }
   return gained;
