@@ -43,12 +43,14 @@ import {
 import { getLevelCount, getLevelDef, LEVELS } from "./level.js";
 import {
   considerScoreUnlocks,
+  formatBestClearHud,
   formatClock,
   getActiveSkin,
   getBestClearTime,
   getMeta,
   getSectorBestTime,
   getUnlockedSector,
+  resolveSkinButtonTitle,
   RUNNER_SKINS,
   saveMeta,
   setSkin,
@@ -61,10 +63,12 @@ import {
 } from "./input.js";
 import {
   combo,
+  formatHudDataAriaLabel,
   preferTouch,
   practiceMode,
   score,
   lives,
+  shouldShowHudCombo,
   state,
   levelIndex,
   level,
@@ -116,7 +120,7 @@ export function updateHud() {
   if (timerEl) timerEl.textContent = formatClock(runElapsed);
   if (comboEl) {
     const wrap = comboEl.parentElement;
-    if (combo > 1) {
+    if (shouldShowHudCombo(combo)) {
       if (wrap) wrap.hidden = false;
       comboEl.textContent = `x${combo}`;
     } else if (wrap) {
@@ -127,21 +131,21 @@ export function updateHud() {
   if (scoreWrap) {
     scoreWrap.setAttribute(
       "aria-label",
-      `DATA ${score}, ${runCoins} packs, ${runStomps} kills`
+      formatHudDataAriaLabel(score, runCoins, runStomps)
     );
   }
 }
 
 export function syncBestClear() {
   if (!bestClearEl) return;
-  const best = getBestClearTime();
-  if (best == null) {
+  const line = formatBestClearHud(getBestClearTime());
+  if (line == null) {
     bestClearEl.hidden = true;
     bestClearEl.textContent = "";
     return;
   }
   bestClearEl.hidden = false;
-  bestClearEl.textContent = `BEST CLEAR ${formatClock(best)}`;
+  bestClearEl.textContent = line;
 }
 
 function clampCampaignSector() {
@@ -646,15 +650,7 @@ function renderSettings() {
     btn.disabled = !meta.unlockedSkins.includes(skin.id);
     btn.style.borderColor = skin.accent;
     if (meta.skin === skin.id) btn.classList.add("active");
-    btn.title = btn.disabled
-      ? skin.id === "signal"
-        ? "Unlock at 500 DATA"
-        : skin.id === "ember"
-          ? "Unlock by clearing the grid"
-          : skin.id === "lockdown"
-            ? "Unlock by clearing LOCKDOWN"
-            : "Locked"
-      : skin.name;
+    btn.title = resolveSkinButtonTitle(skin.id, !btn.disabled, skin.name);
     btn.addEventListener("click", (e) => {
       e.stopPropagation();
       setSkin(skin.id);

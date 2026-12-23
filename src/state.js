@@ -409,3 +409,30 @@ export function noteFrameError(counts, err) {
   if (count % 300 === 0) return { key, kind: "repeat", count };
   return { key, kind: "silent", count };
 }
+
+/** Combo chip is hidden at x1 (and below) so the HUD stays quiet until a streak. */
+export function shouldShowHudCombo(comboValue) {
+  return comboValue > 1;
+}
+
+/**
+ * Screen-reader label for the DATA / packs / kills cluster.
+ * @param {number} dataScore
+ * @param {number} packs
+ * @param {number} stomps
+ */
+export function formatHudDataAriaLabel(dataScore, packs, stomps) {
+  return `DATA ${dataScore}, ${packs} packs, ${stomps} kills`;
+}
+
+/**
+ * Full extra-life announce line after addScore grants lives.
+ * @param {number} gained
+ * @param {number} livesNow
+ * @returns {string | null}
+ */
+export function formatExtraLifeAnnounce(gained, livesNow) {
+  if (!(gained > 0)) return null;
+  const label = gained === 1 ? "EXTRA LIFE" : `${gained} EXTRA LIVES`;
+  return `${label}. Lives ${livesNow}.`;
+}

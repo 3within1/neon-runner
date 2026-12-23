@@ -45,6 +45,7 @@ import {
 import {
   getSectorStory,
   getSectorStoryCount,
+  lockdownLockedAnnounce,
   SECTOR_STORIES,
 } from "./story.js";
 import {
@@ -112,7 +113,7 @@ export function startGame(mode = pendingMode, sector = pendingSector, opts = {})
     pendingPractice ||
     (practiceMode && (state === "dead" || state === "won"));
   if (!practice && mode === "lockdown" && !getMeta().hasCleared) {
-    announce("Clear the grid once to unlock LOCKDOWN.");
+    announce(lockdownLockedAnnounce());
     sfx.ui();
     return;
   }

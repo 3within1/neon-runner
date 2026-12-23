@@ -54,27 +54,49 @@ const defaults = {
 /** @type {MetaState} */
 let meta = load();
 
+/**
+ * Always keep GRID unlocked and first; drop unknown duplicates of default.
+ * @param {unknown} parsedSkins
+ * @returns {string[]}
+ */
+export function normalizeUnlockedSkins(parsedSkins) {
+  if (!Array.isArray(parsedSkins)) return ["default"];
+  return ["default", ...parsedSkins.filter((s) => s !== "default")];
+}
+
+/**
+ * Floor junk sector indexes; legacy hasCleared-only saves unlock the full grid.
+ * @param {{ unlockedSector?: unknown, hasCleared?: unknown }} parsed
+ */
+export function coerceUnlockedSector(parsed) {
+  if (Number.isFinite(Number(parsed.unlockedSector))) {
+    return Math.max(0, Math.floor(Number(parsed.unlockedSector)));
+  }
+  return parsed.hasCleared ? 99 : 0;
+}
+
+/**
+ * Persist only positive finite clear times (0 means "no best yet").
+ * @param {unknown} raw
+ */
+export function coerceBestClearTime(raw) {
+  const n = Number(raw);
+  return Number.isFinite(n) && n > 0 ? n : 0;
+}
+
 function load() {
   try {
     const raw = localStorage.getItem(META_KEY);
     if (!raw) return structuredClone(defaults);
     const parsed = JSON.parse(raw);
-    const unlockedSector = Number.isFinite(Number(parsed.unlockedSector))
-      ? Math.max(0, Math.floor(Number(parsed.unlockedSector)))
-      : parsed.hasCleared
-        ? 99
-        : 0;
-    const bestClearTime = Number(parsed.bestClearTime);
     return {
       ...structuredClone(defaults),
       ...parsed,
-      unlockedSkins: Array.isArray(parsed.unlockedSkins)
-        ? ["default", ...parsed.unlockedSkins.filter((s) => s !== "default")]
-        : ["default"],
+      unlockedSkins: normalizeUnlockedSkins(parsed.unlockedSkins),
       bindings: { ...DEFAULT_BINDINGS, ...(parsed.bindings || {}) },
       bestTimes: Array.isArray(parsed.bestTimes) ? parsed.bestTimes.map(Number) : [],
-      unlockedSector,
-      bestClearTime: Number.isFinite(bestClearTime) && bestClearTime > 0 ? bestClearTime : 0,
+      unlockedSector: coerceUnlockedSector(parsed),
+      bestClearTime: coerceBestClearTime(parsed.bestClearTime),
     };
   } catch {
     return structuredClone(defaults);
@@ -192,6 +214,30 @@ export function formatClock(sec) {
   const secs = Math.floor(s % 60);
   const ms = Math.floor((s % 1) * 100);
   return `${mins}:${String(secs).padStart(2, "0")}.${String(ms).padStart(2, "0")}`;
+}
+
+/**
+ * Title-screen best-clear HUD line, or null when there is no recorded clear.
+ * @param {number | null | undefined} bestSec
+ * @returns {string | null}
+ */
+export function formatBestClearHud(bestSec) {
+  if (bestSec == null) return null;
+  return `BEST CLEAR ${formatClock(bestSec)}`;
+}
+
+/**
+ * Settings skin button title: unlock hint when locked, skin name when unlocked.
+ * @param {string} skinId
+ * @param {boolean} unlocked
+ * @param {string} skinName
+ */
+export function resolveSkinButtonTitle(skinId, unlocked, skinName) {
+  if (unlocked) return skinName;
+  if (skinId === "signal") return "Unlock at 500 DATA";
+  if (skinId === "ember") return "Unlock by clearing the grid";
+  if (skinId === "lockdown") return "Unlock by clearing LOCKDOWN";
+  return "Locked";
 }
 
 export const RUNNER_SKINS = {
