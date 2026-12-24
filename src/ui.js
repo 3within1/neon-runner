@@ -28,16 +28,27 @@ import {
   sectorSelectEl,
   sectorButtonsEl,
 } from "./dom.js";
-import { isAudioAvailable, isMuted, toggleMute, unlockAudio, sfx } from "./audio.js";
+import {
+  isAudioAvailable,
+  isMuted,
+  resolveMuteButtonPresentation,
+  toggleMute,
+  unlockAudio,
+  sfx,
+} from "./audio.js";
 import { APP_VERSION } from "./constants.js";
 import {
   clearScores,
+  emptyLeaderboardLabel,
+  formatLeaderboardRank,
+  formatLeaderboardScore,
   formatRunBreakdown,
   getLastInitials,
   getScores,
   isHighScore,
   migrateScoreStorage,
   normalizeInitials,
+  shouldShowClearScoresControl,
   submitScore,
 } from "./leaderboard.js";
 import { getLevelCount, getLevelDef, LEVELS } from "./level.js";
@@ -55,16 +66,20 @@ import {
 } from "./meta.js";
 import {
   applyBindings,
+  formatBindingListeningLabel,
+  formatBindingRowLabel,
   getBindings,
   setRebindListener,
   startRebind,
 } from "./input.js";
 import {
   combo,
+  formatBuildVersionLabel,
   preferTouch,
   practiceMode,
   score,
   lives,
+  shouldShowTouchControls,
   state,
   levelIndex,
   level,
@@ -200,32 +215,21 @@ export function announce(text) {
 
 export function setTouchVisible(playing) {
   if (!touchControls) return;
-  touchControls.hidden = !playing || !preferTouch;
+  touchControls.hidden = !shouldShowTouchControls(playing, preferTouch);
 }
 
 export function syncBuildVersion() {
-  if (buildVersionEl) buildVersionEl.textContent = `v${APP_VERSION}`;
+  if (buildVersionEl) buildVersionEl.textContent = formatBuildVersionLabel(APP_VERSION);
 }
 
 function syncOneMuteButton(btn) {
   if (!btn) return;
-  if (!isAudioAvailable()) {
-    btn.textContent = "AUDIO N/A";
-    btn.setAttribute("aria-pressed", "true");
-    btn.setAttribute("aria-label", "AUDIO N/A. Sound is unavailable in this browser.");
-    btn.classList.add("is-muted");
-    btn.disabled = true;
-    return;
-  }
-  btn.disabled = false;
-  const off = isMuted();
-  btn.textContent = off ? "AUDIO OFF" : "AUDIO ON";
-  btn.setAttribute("aria-pressed", off ? "true" : "false");
-  btn.setAttribute(
-    "aria-label",
-    off ? "AUDIO OFF. Sound is muted. Activate to unmute." : "AUDIO ON. Sound is on. Activate to mute."
-  );
-  btn.classList.toggle("is-muted", off);
+  const next = resolveMuteButtonPresentation(isAudioAvailable(), isMuted());
+  btn.textContent = next.text;
+  btn.setAttribute("aria-pressed", next.ariaPressed);
+  btn.setAttribute("aria-label", next.ariaLabel);
+  btn.disabled = next.disabled;
+  btn.classList.toggle("is-muted", next.isMutedClass);
 }
 
 export function syncMuteButton() {
@@ -308,13 +312,13 @@ function renderLeaderboard() {
   leaderboardListEl.replaceChildren();
 
   if (clearScoresBtn) {
-    clearScoresBtn.hidden = scores.length === 0;
+    clearScoresBtn.hidden = !shouldShowClearScoresControl(scores.length);
   }
 
   if (scores.length === 0) {
     const empty = document.createElement("li");
     empty.className = "lb-empty";
-    empty.textContent = "NO RUNS LOGGED";
+    empty.textContent = emptyLeaderboardLabel();
     leaderboardListEl.appendChild(empty);
     return;
   }
@@ -323,13 +327,13 @@ function renderLeaderboard() {
     const li = document.createElement("li");
     const rank = document.createElement("span");
     rank.className = "lb-rank";
-    rank.textContent = String(i + 1).padStart(2, "0");
+    rank.textContent = formatLeaderboardRank(i);
     const name = document.createElement("span");
     name.className = "lb-name";
     name.textContent = entry.initials;
     const pts = document.createElement("span");
     pts.className = "lb-score";
-    pts.textContent = String(entry.score).padStart(4, "0");
+    pts.textContent = formatLeaderboardScore(entry.score);
     const out = document.createElement("span");
     out.className = "lb-out";
     out.textContent = entry.outcome === "won" ? "W" : "X";
@@ -675,10 +679,10 @@ function renderSettings() {
     const row = document.createElement("button");
     row.type = "button";
     row.className = "bind-row";
-    row.textContent = `${action.toUpperCase()}: ${binds[action] || "—"}`;
+    row.textContent = formatBindingRowLabel(action, binds[action]);
     row.addEventListener("click", (e) => {
       e.stopPropagation();
-      row.textContent = `${action.toUpperCase()}: …`;
+      row.textContent = formatBindingListeningLabel(action);
       startRebind(action);
     });
     bindsBlock.appendChild(row);
