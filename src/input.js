@@ -98,6 +98,23 @@ export function isRebinding() {
 }
 
 /**
+ * SETTINGS bind-row label (`JUMP: Space`). Empty code shows an em dash.
+ * @param {string} action
+ * @param {string} [code]
+ */
+export function formatBindingRowLabel(action, code) {
+  return `${String(action).toUpperCase()}: ${code || "—"}`;
+}
+
+/**
+ * Bind-row text while waiting for a new key (`JUMP: …`).
+ * @param {string} action
+ */
+export function formatBindingListeningLabel(action) {
+  return `${String(action).toUpperCase()}: …`;
+}
+
+/**
  * Assign `code` to `action` and clear any other action that used the same code
  * so a rebind never leaves two actions on one key.
  * @param {Record<string, string>} current

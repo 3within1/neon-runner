@@ -107,6 +107,40 @@ export function isAudioAvailable() {
   return !audioFailed;
 }
 
+/**
+ * Mute / HUD mute button presentation (label, pressed, a11y, disabled).
+ * @param {boolean} available
+ * @param {boolean} mutedNow
+ * @returns {{
+ *   text: string,
+ *   ariaPressed: 'true' | 'false',
+ *   ariaLabel: string,
+ *   disabled: boolean,
+ *   isMutedClass: boolean,
+ * }}
+ */
+export function resolveMuteButtonPresentation(available, mutedNow) {
+  if (!available) {
+    return {
+      text: "AUDIO N/A",
+      ariaPressed: "true",
+      ariaLabel: "AUDIO N/A. Sound is unavailable in this browser.",
+      disabled: true,
+      isMutedClass: true,
+    };
+  }
+  const off = !!mutedNow;
+  return {
+    text: off ? "AUDIO OFF" : "AUDIO ON",
+    ariaPressed: off ? "true" : "false",
+    ariaLabel: off
+      ? "AUDIO OFF. Sound is muted. Activate to unmute."
+      : "AUDIO ON. Sound is on. Activate to mute.",
+    disabled: false,
+    isMutedClass: off,
+  };
+}
+
 function applyMasterGain() {
   if (!master || !ctx) return;
   const now = ctx.currentTime;

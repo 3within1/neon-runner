@@ -409,3 +409,20 @@ export function noteFrameError(counts, err) {
   if (count % 300 === 0) return { key, kind: "repeat", count };
   return { key, kind: "silent", count };
 }
+
+/**
+ * On-screen touch pad visibility: only while playing and when touch is preferred.
+ * @param {boolean} playing
+ * @param {boolean} touchPreferred
+ */
+export function shouldShowTouchControls(playing, touchPreferred) {
+  return !!playing && !!touchPreferred;
+}
+
+/**
+ * Title overlay build stamp (`v2.0.53`).
+ * @param {string} version
+ */
+export function formatBuildVersionLabel(version) {
+  return `v${version}`;
+}

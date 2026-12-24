@@ -272,3 +272,32 @@ export function formatRunBreakdown(stats) {
   const combo = stats.maxCombo ?? 0;
   return `DATA ${String(stats.score).padStart(4, "0")} · PACKS ${stats.coins} (+${packPts}) · KILLS ${stats.stomps} (+${killPts}) · SECTOR ${sectorLabel} · TIME ${clock} · DEATHS ${deaths} · COMBO ${combo} · ${mode}`;
 }
+
+/** Empty TOP RUNS list placeholder copy. */
+export function emptyLeaderboardLabel() {
+  return "NO RUNS LOGGED";
+}
+
+/**
+ * Clear-board control is only useful when at least one entry exists.
+ * @param {number} entryCount
+ */
+export function shouldShowClearScoresControl(entryCount) {
+  return entryCount > 0;
+}
+
+/**
+ * Zero-based row index → padded rank (`01`).
+ * @param {number} zeroBasedIndex
+ */
+export function formatLeaderboardRank(zeroBasedIndex) {
+  return String(zeroBasedIndex + 1).padStart(2, "0");
+}
+
+/**
+ * DATA total as a fixed-width TOP RUNS score cell.
+ * @param {number} score
+ */
+export function formatLeaderboardScore(score) {
+  return String(score).padStart(4, "0");
+}
