@@ -32,6 +32,7 @@ import { isAudioAvailable, isMuted, toggleMute, unlockAudio, sfx } from "./audio
 import { APP_VERSION } from "./constants.js";
 import {
   clearScores,
+  filterLiveInitials,
   formatRunBreakdown,
   getLastInitials,
   getScores,
@@ -44,11 +45,16 @@ import { getLevelCount, getLevelDef, LEVELS } from "./level.js";
 import {
   considerScoreUnlocks,
   formatClock,
+  formatJackInModeTitle,
+  formatSectorButtonAriaLabel,
+  formatSectorButtonTitle,
   getActiveSkin,
   getBestClearTime,
   getMeta,
   getSectorBestTime,
   getUnlockedSector,
+  resolveLockdownModeTitle,
+  resolveRexPracticeModeTitle,
   RUNNER_SKINS,
   saveMeta,
   setSkin,
@@ -167,14 +173,10 @@ export function renderSectorSelect() {
     btn.className = "sector-btn";
     btn.textContent = String(i + 1).padStart(2, "0");
     btn.disabled = i > unlocked;
-    btn.title = btn.disabled
-      ? `Sector ${def.sector}: ${def.name} (locked)`
-      : `Start from sector ${def.sector}: ${def.name}`;
+    btn.title = formatSectorButtonTitle(def.sector, def.name, btn.disabled);
     btn.setAttribute(
       "aria-label",
-      btn.disabled
-        ? `Sector ${i + 1} locked: ${def.name}`
-        : `Start sector ${i + 1}: ${def.name}`
+      formatSectorButtonAriaLabel(i + 1, def.name, btn.disabled)
     );
     if (i === campaignSector) btn.classList.add("is-selected");
     btn.addEventListener("click", (e) => {
@@ -449,7 +451,7 @@ export function initLeaderboard() {
 
   initialsInput?.addEventListener("input", () => {
     const start = initialsInput.selectionStart;
-    initialsInput.value = initialsInput.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 3);
+    initialsInput.value = filterLiveInitials(initialsInput.value);
     if (typeof start === "number") {
       initialsInput.setSelectionRange(start, start);
     }
@@ -510,12 +512,12 @@ function renderModeRow() {
     modeRowEl.appendChild(btn);
   };
 
-  mk("JACK IN", "normal", false, `Start from sector ${campaignSector + 1}`);
+  mk("JACK IN", "normal", false, formatJackInModeTitle(campaignSector));
   mk(
     "LOCKDOWN",
     "lockdown",
     !meta.hasCleared,
-    meta.hasCleared ? "Harder NG+ run" : "Unlock by clearing the grid once"
+    resolveLockdownModeTitle(meta.hasCleared)
   );
   mk("TIME TRIAL", "timeAttack");
   const rexUnlocked = getUnlockedSector() >= getLevelCount() - 1 || meta.hasCleared;
@@ -523,7 +525,7 @@ function renderModeRow() {
     "REX PRACTICE",
     "normal",
     !rexUnlocked,
-    rexUnlocked ? "Drill the Cyber-Rex arena" : "Unlock by reaching REX CORE",
+    resolveRexPracticeModeTitle(rexUnlocked),
     true
   );
 

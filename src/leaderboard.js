@@ -122,13 +122,23 @@ function persist(scores) {
 }
 
 /**
+ * Live initials field filter: uppercase, strip non A-Z0-9, cap at 3.
+ * Unlike `normalizeInitials`, does not pad or substitute a default — empty
+ * mid-edit stays empty so the cursor can remain in a blank input.
  * @param {string} value
  */
-export function normalizeInitials(value) {
-  const cleaned = String(value || "")
+export function filterLiveInitials(value) {
+  return String(value || "")
     .toUpperCase()
     .replace(/[^A-Z0-9]/g, "")
     .slice(0, 3);
+}
+
+/**
+ * @param {string} value
+ */
+export function normalizeInitials(value) {
+  const cleaned = filterLiveInitials(value);
   if (!cleaned) return DEFAULT_INITIALS;
   return cleaned.padEnd(3, "X");
 }
