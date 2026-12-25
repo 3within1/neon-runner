@@ -232,3 +232,51 @@ export const RUNNER_SKINS = {
 export function getActiveSkin() {
   return RUNNER_SKINS[meta.skin] || RUNNER_SKINS.default;
 }
+
+/**
+ * Title-screen JACK IN tooltip (`Start from sector N`).
+ * @param {number} campaignSector0Based
+ */
+export function formatJackInModeTitle(campaignSector0Based) {
+  return `Start from sector ${campaignSector0Based + 1}`;
+}
+
+/**
+ * LOCKDOWN mode-row tooltip: unlock hint vs NG+ brief.
+ * @param {boolean} hasCleared
+ */
+export function resolveLockdownModeTitle(hasCleared) {
+  return hasCleared ? "Harder NG+ run" : "Unlock by clearing the grid once";
+}
+
+/**
+ * REX PRACTICE mode-row tooltip: unlock hint vs drill brief.
+ * @param {boolean} unlocked
+ */
+export function resolveRexPracticeModeTitle(unlocked) {
+  return unlocked ? "Drill the Cyber-Rex arena" : "Unlock by reaching REX CORE";
+}
+
+/**
+ * Sector-select button `title` (uses level `sector` year label).
+ * @param {number} sector
+ * @param {string} name
+ * @param {boolean} locked
+ */
+export function formatSectorButtonTitle(sector, name, locked) {
+  return locked
+    ? `Sector ${sector}: ${name} (locked)`
+    : `Start from sector ${sector}: ${name}`;
+}
+
+/**
+ * Sector-select button `aria-label` (1-based display index).
+ * @param {number} oneBasedIndex
+ * @param {string} name
+ * @param {boolean} locked
+ */
+export function formatSectorButtonAriaLabel(oneBasedIndex, name, locked) {
+  return locked
+    ? `Sector ${oneBasedIndex} locked: ${name}`
+    : `Start sector ${oneBasedIndex}: ${name}`;
+}
