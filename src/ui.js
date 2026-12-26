@@ -61,6 +61,7 @@ import {
 } from "./input.js";
 import {
   combo,
+  padHudStat,
   preferTouch,
   practiceMode,
   score,
@@ -76,6 +77,12 @@ import {
   runMode,
   setState,
 } from "./state.js";
+import {
+  formatRunEndAnnounce,
+  PAUSE_STORY,
+  SETTINGS_STORY,
+  TITLE_STORY,
+} from "./story.js";
 
 /**
  * @typedef {{
@@ -106,12 +113,12 @@ let campaignSector = 0;
 let settingsReturn = "title";
 
 export function updateHud() {
-  scoreEl.textContent = String(score).padStart(4, "0");
-  if (packsEl) packsEl.textContent = String(runCoins).padStart(2, "0");
-  if (killsEl) killsEl.textContent = String(runStomps).padStart(2, "0");
-  livesEl.textContent = String(Math.max(0, lives)).padStart(2, "0");
+  scoreEl.textContent = padHudStat(score, 4);
+  if (packsEl) packsEl.textContent = padHudStat(runCoins, 2);
+  if (killsEl) killsEl.textContent = padHudStat(runStomps, 2);
+  livesEl.textContent = padHudStat(Math.max(0, lives), 2);
   if (sectorEl) {
-    sectorEl.textContent = `${String(levelIndex + 1).padStart(2, "0")}/${String(getLevelCount()).padStart(2, "0")}`;
+    sectorEl.textContent = `${padHudStat(levelIndex + 1, 2)}/${padHudStat(getLevelCount(), 2)}`;
   }
   if (timerEl) timerEl.textContent = formatClock(runElapsed);
   if (comboEl) {
@@ -707,7 +714,13 @@ function openSettings() {
   setLeaderboardVisible(false);
   setRunSummary("");
   renderSettings();
-  setOverlay(true, "SETTINGS", "Remap inputs, skins, and accessibility.", "JACK IN", "SYSTEM");
+  setOverlay(
+    true,
+    SETTINGS_STORY.title,
+    SETTINGS_STORY.tagline,
+    SETTINGS_STORY.button,
+    SETTINGS_STORY.eyebrow
+  );
   startBtn.hidden = true;
 }
 
@@ -733,13 +746,13 @@ export function showTitleModes() {
   renderModeRow();
   setOverlay(
     true,
-    "NEON RUNNER",
-    "Jack the stolen city core before lockdown seals the grid for good.",
-    "JACK IN",
-    "SECTOR 2084"
+    TITLE_STORY.title,
+    TITLE_STORY.tagline,
+    TITLE_STORY.button,
+    TITLE_STORY.eyebrow
   );
   // Primary CTA still works; mode row offers alternatives.
-  startBtn.textContent = "JACK IN";
+  startBtn.textContent = TITLE_STORY.button;
 }
 
 export function showPauseOverlay() {
@@ -780,7 +793,13 @@ export function showPauseOverlay() {
     });
     pauseActionsEl.append(resume, settings, abort);
   }
-  setOverlay(true, "PAUSED", "Grid frozen. Resume, tweak settings, or abort.", "RESUME", "HOLD");
+  setOverlay(
+    true,
+    PAUSE_STORY.title,
+    PAUSE_STORY.tagline,
+    PAUSE_STORY.button,
+    PAUSE_STORY.eyebrow
+  );
 }
 
 /**
@@ -836,7 +855,7 @@ export function presentRunEnd(outcome, title, tagline, buttonLabel, eyebrow) {
     setRunSummary("");
     setLeaderboardVisible(false);
     setOverlay(true, title, tagline, buttonLabel, eyebrow);
-    announce(`${title}. ${tagline}`);
+    announce(formatRunEndAnnounce("practice", { title, tagline }));
     return;
   }
 
@@ -883,9 +902,9 @@ export function presentRunEnd(outcome, title, tagline, buttonLabel, eyebrow) {
       initialsInput?.focus();
       initialsInput?.select();
     });
-    announce(`${title}. Enter initials for the top runs board. ${breakdown}`);
+    announce(formatRunEndAnnounce("qualify", { title, tagline, breakdown }));
   } else {
-    announce(`${title}. ${tagline}. ${breakdown}`);
+    announce(formatRunEndAnnounce("summary", { title, tagline, breakdown }));
   }
 }
 
