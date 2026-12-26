@@ -21,6 +21,21 @@ export const TITLE_STORY = {
   button: "JACK IN",
 };
 
+export const PAUSE_STORY = {
+  eyebrow: "HOLD",
+  title: "PAUSED",
+  tagline: "Grid frozen. Resume, tweak settings, or abort.",
+  button: "RESUME",
+};
+
+export const SETTINGS_STORY = {
+  eyebrow: "SYSTEM",
+  title: "SETTINGS",
+  tagline: "Remap inputs, skins, and accessibility.",
+  /** Primary CTA stays hidden while settings are open; label is unused. */
+  button: "JACK IN",
+};
+
 export const RUN_STORY = {
   death: "The grid swallowed you. Try again, runner.",
   /** @param {number} score */
@@ -110,4 +125,20 @@ export function getSectorStory(index) {
 export function formatSectorClearTagline(index, score, next) {
   const beat = getSectorStory(index);
   return `${beat.clear} Next uplink: ${next.name}. DATA ${String(score).padStart(4, "0")}.`;
+}
+
+/**
+ * Live-region copy for end-of-run overlays.
+ * Practice skips the breakdown; qualifying high scores prompt for initials.
+ * @param {'practice' | 'qualify' | 'summary'} kind
+ * @param {{ title: string, tagline: string, breakdown?: string }} parts
+ */
+export function formatRunEndAnnounce(kind, parts) {
+  const title = parts.title ?? "";
+  const tagline = parts.tagline ?? "";
+  if (kind === "practice") return `${title}. ${tagline}`;
+  if (kind === "qualify") {
+    return `${title}. Enter initials for the top runs board. ${parts.breakdown ?? ""}`;
+  }
+  return `${title}. ${tagline}. ${parts.breakdown ?? ""}`;
 }

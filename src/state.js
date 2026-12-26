@@ -280,6 +280,29 @@ export function tickWallClingGrace(
   return { wallDir: next <= 0 ? 0 : wallDir, wallCling: next };
 }
 
+/**
+ * Resolve reduce-motion: explicit force overrides OS preference.
+ * `null` / undefined follow `prefersReduced`.
+ * @param {boolean | null | undefined} forceFlag
+ * @param {boolean} prefersReduced
+ */
+export function resolveReduceMotion(forceFlag, prefersReduced) {
+  if (forceFlag === true) return true;
+  if (forceFlag === false) return false;
+  return !!prefersReduced;
+}
+
+/**
+ * Zero-pad a HUD counter (score uses 4, packs/kills/lives use 2).
+ * Non-finite values coerce to 0 so the HUD never shows NaN glyphs.
+ * @param {number} value
+ * @param {number} width
+ */
+export function padHudStat(value, width) {
+  const n = Number.isFinite(value) ? Math.max(0, Math.floor(value)) : 0;
+  return String(n).padStart(width, "0");
+}
+
 export function initMediaFlags(onChange) {
   const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
   const coarseQuery = window.matchMedia("(pointer: coarse)");
@@ -287,9 +310,7 @@ export function initMediaFlags(onChange) {
   const refresh = () => {
     const meta = getMeta();
     colorblind = !!meta.colorblind;
-    if (meta.forceReduceMotion === true) reduceMotion = true;
-    else if (meta.forceReduceMotion === false) reduceMotion = false;
-    else reduceMotion = motionQuery.matches;
+    reduceMotion = resolveReduceMotion(meta.forceReduceMotion, motionQuery.matches);
     preferTouch = coarseQuery.matches;
     onChange?.();
   };
