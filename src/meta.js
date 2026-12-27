@@ -194,6 +194,36 @@ export function formatClock(sec) {
   return `${mins}:${String(secs).padStart(2, "0")}.${String(ms).padStart(2, "0")}`;
 }
 
+/**
+ * Title-screen best-clear stamp.
+ * @param {number} bestSec
+ */
+export function formatBestClearLabel(bestSec) {
+  return `BEST CLEAR ${formatClock(bestSec)}`;
+}
+
+/**
+ * Settings checkbox → persisted `forceReduceMotion`.
+ * Checked forces reduce-motion ON; unchecked clears the override (`null`)
+ * so OS `prefers-reduced-motion` applies. Never writes `false` from the UI.
+ * @param {boolean} checked
+ * @returns {true | null}
+ */
+export function resolveForceReduceMotionSave(checked) {
+  return checked ? true : null;
+}
+
+/**
+ * Tooltip for a locked runner skin button.
+ * @param {string} skinId
+ */
+export function formatSkinUnlockHint(skinId) {
+  if (skinId === "signal") return "Unlock at 500 DATA";
+  if (skinId === "ember") return "Unlock by clearing the grid";
+  if (skinId === "lockdown") return "Unlock by clearing LOCKDOWN";
+  return "Locked";
+}
+
 export const RUNNER_SKINS = {
   default: {
     id: "default",
