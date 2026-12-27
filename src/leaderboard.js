@@ -1,4 +1,4 @@
-import { SCORE_PACK } from "./constants.js";
+import { SCORE_PACK, SCORE_STOMP } from "./constants.js";
 
 const STORAGE_KEY = "neon-runner-scores-v3";
 const LEGACY_STORAGE_KEYS = ["neon-runner-scores"];
@@ -6,6 +6,35 @@ const INITIALS_KEY = "neon-runner-initials";
 const MAX_ENTRIES = 10;
 const DEFAULT_INITIALS = "RUN";
 const SCHEMA_VERSION = 3;
+
+/** localStorage key for the one-shot scoring-scheme migration notice. */
+export const SCORING_NOTICE_KEY = "neon-runner-scoring-notice";
+/** Bump when pack/stomp weights change and the board must be re-announced. */
+export const SCORING_NOTICE_VERSION = "1.5";
+
+/**
+ * Live-region copy after wiping TOP RUNS.
+ */
+export function formatBoardClearedAnnounce() {
+  return "Top runs board cleared.";
+}
+
+/**
+ * One-shot boot announce when the scoring scheme version advances.
+ * @param {number} [packPts]
+ * @param {number} [stompPts]
+ */
+export function formatScoringNoticeAnnounce(packPts = SCORE_PACK, stompPts = SCORE_STOMP) {
+  return `Scoring updated — packs +${packPts}, stomps +${stompPts}. Local TOP RUNS board reset.`;
+}
+
+/**
+ * True when the stored notice marker is missing or stale.
+ * @param {string | null | undefined} stored
+ */
+export function shouldAnnounceScoringNotice(stored) {
+  return stored !== SCORING_NOTICE_VERSION;
+}
 
 /**
  * @typedef {{

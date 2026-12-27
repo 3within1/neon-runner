@@ -32,23 +32,31 @@ import { isAudioAvailable, isMuted, toggleMute, unlockAudio, sfx } from "./audio
 import { APP_VERSION } from "./constants.js";
 import {
   clearScores,
+  formatBoardClearedAnnounce,
   formatRunBreakdown,
+  formatScoringNoticeAnnounce,
   getLastInitials,
   getScores,
   isHighScore,
   migrateScoreStorage,
   normalizeInitials,
+  SCORING_NOTICE_KEY,
+  SCORING_NOTICE_VERSION,
+  shouldAnnounceScoringNotice,
   submitScore,
 } from "./leaderboard.js";
 import { getLevelCount, getLevelDef, LEVELS } from "./level.js";
 import {
   considerScoreUnlocks,
+  formatBestClearLabel,
   formatClock,
+  formatSkinUnlockHint,
   getActiveSkin,
   getBestClearTime,
   getMeta,
   getSectorBestTime,
   getUnlockedSector,
+  resolveForceReduceMotionSave,
   RUNNER_SKINS,
   saveMeta,
   setSkin,
@@ -141,7 +149,7 @@ export function syncBestClear() {
     return;
   }
   bestClearEl.hidden = false;
-  bestClearEl.textContent = `BEST CLEAR ${formatClock(best)}`;
+  bestClearEl.textContent = formatBestClearLabel(best);
 }
 
 function clampCampaignSector() {
@@ -419,7 +427,7 @@ function handleClearBoard(e) {
   setRunSummary("");
   renderLeaderboard();
   sfx.ui();
-  announce("Top runs board cleared.");
+  announce(formatBoardClearedAnnounce());
 }
 
 export function initLeaderboard() {
@@ -427,9 +435,10 @@ export function initLeaderboard() {
   if (!announcedScoreReset) {
     announcedScoreReset = true;
     try {
-      if (localStorage.getItem("neon-runner-scoring-notice") !== "1.5") {
-        localStorage.setItem("neon-runner-scoring-notice", "1.5");
-        announce("Scoring updated — packs +10, stomps +20. Local TOP RUNS board reset.");
+      const stored = localStorage.getItem(SCORING_NOTICE_KEY);
+      if (shouldAnnounceScoringNotice(stored)) {
+        localStorage.setItem(SCORING_NOTICE_KEY, SCORING_NOTICE_VERSION);
+        announce(formatScoringNoticeAnnounce());
       }
     } catch {
       /* ignore */
@@ -623,7 +632,7 @@ function renderSettings() {
   rmInput.type = "checkbox";
   rmInput.checked = meta.forceReduceMotion === true;
   rmInput.addEventListener("change", () => {
-    saveMeta({ forceReduceMotion: rmInput.checked ? true : null });
+    saveMeta({ forceReduceMotion: resolveForceReduceMotionSave(rmInput.checked) });
     mediaRefresh?.();
     sfx.ui();
   });
@@ -646,15 +655,7 @@ function renderSettings() {
     btn.disabled = !meta.unlockedSkins.includes(skin.id);
     btn.style.borderColor = skin.accent;
     if (meta.skin === skin.id) btn.classList.add("active");
-    btn.title = btn.disabled
-      ? skin.id === "signal"
-        ? "Unlock at 500 DATA"
-        : skin.id === "ember"
-          ? "Unlock by clearing the grid"
-          : skin.id === "lockdown"
-            ? "Unlock by clearing LOCKDOWN"
-            : "Locked"
-      : skin.name;
+    btn.title = btn.disabled ? formatSkinUnlockHint(skin.id) : skin.name;
     btn.addEventListener("click", (e) => {
       e.stopPropagation();
       setSkin(skin.id);
