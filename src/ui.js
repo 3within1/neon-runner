@@ -32,6 +32,7 @@ import { isAudioAvailable, isMuted, toggleMute, unlockAudio, sfx } from "./audio
 import { APP_VERSION } from "./constants.js";
 import {
   clearScores,
+  formatBoardWipeConfirmPrompt,
   formatRunBreakdown,
   getLastInitials,
   getScores,
@@ -49,16 +50,19 @@ import {
   getMeta,
   getSectorBestTime,
   getUnlockedSector,
+  resolveColorblindSave,
   RUNNER_SKINS,
   saveMeta,
   setSkin,
 } from "./meta.js";
 import {
   applyBindings,
+  formatRebindAnnounce,
   getBindings,
   setRebindListener,
   startRebind,
 } from "./input.js";
+import { formatDefaultSectorEyebrow } from "./story.js";
 import {
   combo,
   preferTouch,
@@ -412,7 +416,7 @@ function handleClearBoard(e) {
   e?.preventDefault?.();
   e?.stopPropagation?.();
   if (getScores().length === 0) return;
-  const ok = window.confirm("Wipe all local TOP RUNS on this device?");
+  const ok = window.confirm(formatBoardWipeConfirmPrompt());
   if (!ok) return;
   clearScores();
   hideScorePrompt();
@@ -610,7 +614,7 @@ function renderSettings() {
   cbInput.type = "checkbox";
   cbInput.checked = !!meta.colorblind;
   cbInput.addEventListener("change", () => {
-    saveMeta({ colorblind: cbInput.checked });
+    saveMeta({ colorblind: resolveColorblindSave(cbInput.checked) });
     mediaRefresh?.();
     sfx.ui();
   });
@@ -802,7 +806,7 @@ export function initMetaUi(handlers) {
 
   setRebindListener((action, code) => {
     if (action && code) {
-      announce(`${action} bound to ${code}`);
+      announce(formatRebindAnnounce(action, code));
       renderSettings();
       sfx.ui();
     }
@@ -893,7 +897,7 @@ export function setOverlay(show, title, tagline, buttonLabel, eyebrow) {
   const panel = overlay.querySelector(".panel");
   const def = getLevelDef(levelIndex);
   panel.querySelector(".eyebrow").textContent =
-    eyebrow ?? `SECTOR ${level.sector || def.sector}`;
+    eyebrow ?? formatDefaultSectorEyebrow(level.sector || def.sector);
   panel.querySelector("h1").textContent = title;
   panel.querySelector(".tagline").textContent = tagline;
   if (!startBtn.hidden) startBtn.textContent = buttonLabel;

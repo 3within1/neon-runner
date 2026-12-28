@@ -43,6 +43,7 @@ import {
   setLives,
 } from "./state.js";
 import {
+  formatTurretDemoAnnounce,
   getSectorStory,
   getSectorStoryCount,
   SECTOR_STORIES,
@@ -245,7 +246,7 @@ export function demoTurrets() {
   }
   camera.x = Math.max(0, Math.min(level.width - W, player.x - W * 0.25));
   camera.y = Math.max(0, Math.min(level.height - 540, player.y - 220));
-  announce("TURRET DEMO — LOCKDOWN guns. Amber turrets fire when you share their lane.");
+  announce(formatTurretDemoAnnounce());
 }
 
 function syncReplayPose(t) {

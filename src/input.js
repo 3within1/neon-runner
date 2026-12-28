@@ -112,6 +112,15 @@ export function bindingsWithExclusiveCode(current, action, code) {
   return next;
 }
 
+/**
+ * Live-region confirmation after a successful rebind.
+ * @param {string} action
+ * @param {string} code
+ */
+export function formatRebindAnnounce(action, code) {
+  return `${action} bound to ${code}`;
+}
+
 export function applyBindings(next) {
   bindings = { ...DEFAULT_BINDINGS, ...next };
   saveMeta({ bindings });
