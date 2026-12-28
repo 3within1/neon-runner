@@ -111,3 +111,18 @@ export function formatSectorClearTagline(index, score, next) {
   const beat = getSectorStory(index);
   return `${beat.clear} Next uplink: ${next.name}. DATA ${String(score).padStart(4, "0")}.`;
 }
+
+/**
+ * Default overlay eyebrow when a caller does not supply one.
+ * @param {number | string} sector
+ */
+export function formatDefaultSectorEyebrow(sector) {
+  return `SECTOR ${sector}`;
+}
+
+/**
+ * Status-live line for `?demo=turret` QA / recording boots.
+ */
+export function formatTurretDemoAnnounce() {
+  return "TURRET DEMO — LOCKDOWN guns. Amber turrets fire when you share their lane.";
+}

@@ -246,6 +246,14 @@ export function clearScores() {
 }
 
 /**
+ * Confirm-dialog body before wiping local TOP RUNS.
+ * Copy is the only user-facing gate before irreversible board wipe.
+ */
+export function formatBoardWipeConfirmPrompt() {
+  return "Wipe all local TOP RUNS on this device?";
+}
+
+/**
  * @param {{
  *   score: number,
  *   coins: number,

@@ -194,6 +194,15 @@ export function formatClock(sec) {
   return `${mins}:${String(secs).padStart(2, "0")}.${String(ms).padStart(2, "0")}`;
 }
 
+/**
+ * Settings checkbox → persisted `colorblind`.
+ * Unlike force-reduce-motion (true | null), colorblind is a plain boolean.
+ * @param {boolean} checked
+ */
+export function resolveColorblindSave(checked) {
+  return Boolean(checked);
+}
+
 export const RUNNER_SKINS = {
   default: {
     id: "default",
