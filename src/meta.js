@@ -54,6 +54,42 @@ const defaults = {
 /** @type {MetaState} */
 let meta = load();
 
+/**
+ * Settings colorblind flag from storage. Only strict `true` enables outlines;
+ * strings / numbers must not accidentally flip a11y (distinct from save-side
+ * `resolveColorblindSave` checkbox coercion on open drafts).
+ * @param {unknown} raw
+ */
+export function coerceColorblind(raw) {
+  return raw === true;
+}
+
+/**
+ * forceReduceMotion tri-state from storage: `true` forces on, `false` forces
+ * off, anything else falls through to OS `prefers-reduced-motion` (`null`).
+ * Distinct from save-side `resolveForceReduceMotionSave` (checkbox → true|null).
+ * @param {unknown} raw
+ * @returns {true | false | null}
+ */
+export function coerceForceReduceMotion(raw) {
+  if (raw === true) return true;
+  if (raw === false) return false;
+  return null;
+}
+
+/**
+ * Sector best-time table: keep finite non-negative numbers; junk → 0 (no best).
+ * @param {unknown} raw
+ * @returns {number[]}
+ */
+export function normalizeBestTimes(raw) {
+  if (!Array.isArray(raw)) return [];
+  return raw.map((t) => {
+    const n = Number(t);
+    return Number.isFinite(n) && n > 0 ? n : 0;
+  });
+}
+
 function load() {
   try {
     const raw = localStorage.getItem(META_KEY);
@@ -72,9 +108,11 @@ function load() {
         ? ["default", ...parsed.unlockedSkins.filter((s) => s !== "default")]
         : ["default"],
       bindings: { ...DEFAULT_BINDINGS, ...(parsed.bindings || {}) },
-      bestTimes: Array.isArray(parsed.bestTimes) ? parsed.bestTimes.map(Number) : [],
+      bestTimes: normalizeBestTimes(parsed.bestTimes),
       unlockedSector,
       bestClearTime: Number.isFinite(bestClearTime) && bestClearTime > 0 ? bestClearTime : 0,
+      colorblind: coerceColorblind(parsed.colorblind),
+      forceReduceMotion: coerceForceReduceMotion(parsed.forceReduceMotion),
     };
   } catch {
     return structuredClone(defaults);

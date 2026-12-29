@@ -76,6 +76,7 @@ import {
   runMode,
   setState,
 } from "./state.js";
+import { PAUSE_ACTIONS } from "./story.js";
 
 /**
  * @typedef {{
@@ -757,7 +758,7 @@ export function showPauseOverlay() {
     const resume = document.createElement("button");
     resume.type = "button";
     resume.className = "mode-btn";
-    resume.textContent = "RESUME";
+    resume.textContent = PAUSE_ACTIONS.resume;
     resume.addEventListener("click", (e) => {
       e.stopPropagation();
       onResume?.();
@@ -765,7 +766,7 @@ export function showPauseOverlay() {
     const settings = document.createElement("button");
     settings.type = "button";
     settings.className = "mode-btn ghost";
-    settings.textContent = "SETTINGS";
+    settings.textContent = PAUSE_ACTIONS.settings;
     settings.addEventListener("click", (e) => {
       e.stopPropagation();
       openSettings();
@@ -773,14 +774,20 @@ export function showPauseOverlay() {
     const abort = document.createElement("button");
     abort.type = "button";
     abort.className = "mode-btn ghost";
-    abort.textContent = "ABORT RUN";
+    abort.textContent = PAUSE_ACTIONS.abort;
     abort.addEventListener("click", (e) => {
       e.stopPropagation();
       onAbort?.();
     });
     pauseActionsEl.append(resume, settings, abort);
   }
-  setOverlay(true, "PAUSED", "Grid frozen. Resume, tweak settings, or abort.", "RESUME", "HOLD");
+  setOverlay(
+    true,
+    "PAUSED",
+    "Grid frozen. Resume, tweak settings, or abort.",
+    PAUSE_ACTIONS.resume,
+    "HOLD"
+  );
 }
 
 /**
