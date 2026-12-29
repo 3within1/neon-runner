@@ -103,6 +103,7 @@ import {
 import {
   ABILITY_STORY,
   BOSS_STORY,
+  formatCheckpointAnnounce,
   formatSectorClearTagline,
   RUN_STORY,
 } from "./story.js";
@@ -827,7 +828,7 @@ export function updateCheckpoints() {
     setCheckpoint(c.x + 8, c.y - player.h);
     player.invuln = Math.max(player.invuln, 0.45);
     sfx.checkpoint();
-    announce("CHECKPOINT");
+    announce(formatCheckpointAnnounce());
   }
 }
 

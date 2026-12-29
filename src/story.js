@@ -21,6 +21,16 @@ export const TITLE_STORY = {
   button: "JACK IN",
 };
 
+/**
+ * Pause menu action button labels (distinct from overlay PAUSE_STORY copy on
+ * open drafts — these drive the RESUME / SETTINGS / ABORT RUN controls).
+ */
+export const PAUSE_ACTIONS = {
+  resume: "RESUME",
+  settings: "SETTINGS",
+  abort: "ABORT RUN",
+};
+
 export const RUN_STORY = {
   death: "The grid swallowed you. Try again, runner.",
   /** @param {number} score */
@@ -110,4 +120,14 @@ export function getSectorStory(index) {
 export function formatSectorClearTagline(index, score, next) {
   const beat = getSectorStory(index);
   return `${beat.clear} Next uplink: ${next.name}. DATA ${String(score).padStart(4, "0")}.`;
+}
+
+/** Live-region copy when the runner tags a checkpoint pad. */
+export function formatCheckpointAnnounce() {
+  return "CHECKPOINT";
+}
+
+/** Live-region copy when LOCKDOWN is chosen before a first clear. */
+export function formatLockdownLockedAnnounce() {
+  return "Clear the grid once to unlock LOCKDOWN.";
 }
