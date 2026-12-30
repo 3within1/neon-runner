@@ -76,6 +76,7 @@ import {
   runMode,
   setState,
 } from "./state.js";
+import { SETTINGS_PANEL } from "./story.js";
 
 /**
  * @typedef {{
@@ -599,7 +600,7 @@ function renderSettings() {
 
   const title = document.createElement("p");
   title.className = "settings-title";
-  title.textContent = "SETTINGS";
+  title.textContent = SETTINGS_PANEL.title;
   settingsPanelEl.appendChild(title);
 
   const a11y = document.createElement("div");
@@ -614,7 +615,7 @@ function renderSettings() {
     mediaRefresh?.();
     sfx.ui();
   });
-  cb.append(cbInput, document.createTextNode(" Colorblind outlines"));
+  cb.append(cbInput, document.createTextNode(` ${SETTINGS_PANEL.colorblind}`));
   a11y.appendChild(cb);
 
   const rm = document.createElement("label");
@@ -627,14 +628,14 @@ function renderSettings() {
     mediaRefresh?.();
     sfx.ui();
   });
-  rm.append(rmInput, document.createTextNode(" Reduce motion"));
+  rm.append(rmInput, document.createTextNode(` ${SETTINGS_PANEL.reduceMotion}`));
   a11y.appendChild(rm);
   settingsPanelEl.appendChild(a11y);
 
   const skins = document.createElement("div");
   skins.className = "settings-block";
   const skinTitle = document.createElement("p");
-  skinTitle.textContent = "RUNNER SKIN";
+  skinTitle.textContent = SETTINGS_PANEL.skins;
   skins.appendChild(skinTitle);
   const skinRow = document.createElement("div");
   skinRow.className = "skin-row";
@@ -669,7 +670,7 @@ function renderSettings() {
   const bindsBlock = document.createElement("div");
   bindsBlock.className = "settings-block";
   const bindTitle = document.createElement("p");
-  bindTitle.textContent = "CONTROLS (click to rebind)";
+  bindTitle.textContent = SETTINGS_PANEL.controls;
   bindsBlock.appendChild(bindTitle);
   for (const action of ["left", "right", "jump", "dash", "pause"]) {
     const row = document.createElement("button");
@@ -688,7 +689,7 @@ function renderSettings() {
   const back = document.createElement("button");
   back.type = "button";
   back.className = "mode-btn";
-  back.textContent = "DONE";
+  back.textContent = SETTINGS_PANEL.done;
   back.addEventListener("click", (e) => {
     e.stopPropagation();
     closeSettings();
