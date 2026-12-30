@@ -4,6 +4,23 @@ const STORAGE_KEY = "neon-runner-muted";
 const MASTER_GAIN = 0.55;
 const MUSIC_GAIN = 0.45;
 
+/**
+ * Hydrate mute from storage. Only the exact string `"1"` means muted;
+ * `"0"`, null, and junk all mean unmuted.
+ * @param {unknown} raw
+ */
+export function parseMutedFlag(raw) {
+  return raw === "1";
+}
+
+/**
+ * Persist mute as `"1"` / `"0"` (matches historical localStorage contract).
+ * @param {boolean} mutedNow
+ */
+export function serializeMutedFlag(mutedNow) {
+  return mutedNow ? "1" : "0";
+}
+
 /** @type {AudioContext | null} */
 let ctx = null;
 /** @type {GainNode | null} */
@@ -28,7 +45,7 @@ let themeIndex = 0;
 let detachUnlockGestures = null;
 
 try {
-  muted = localStorage.getItem(STORAGE_KEY) === "1";
+  muted = parseMutedFlag(localStorage.getItem(STORAGE_KEY));
 } catch {
   muted = false;
 }
@@ -130,7 +147,7 @@ function setMusicBusGain(level, rampSec = 0) {
 export function setMuted(next) {
   muted = Boolean(next);
   try {
-    localStorage.setItem(STORAGE_KEY, muted ? "1" : "0");
+    localStorage.setItem(STORAGE_KEY, serializeMutedFlag(muted));
   } catch {
     /* ignore */
   }

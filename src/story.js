@@ -21,6 +21,19 @@ export const TITLE_STORY = {
   button: "JACK IN",
 };
 
+/**
+ * Labels inside the SETTINGS panel (toggles, section headers, DONE).
+ * Distinct from overlay SETTINGS copy — these are the in-panel controls.
+ */
+export const SETTINGS_PANEL = {
+  title: "SETTINGS",
+  colorblind: "Colorblind outlines",
+  reduceMotion: "Reduce motion",
+  skins: "RUNNER SKIN",
+  controls: "CONTROLS (click to rebind)",
+  done: "DONE",
+};
+
 export const RUN_STORY = {
   death: "The grid swallowed you. Try again, runner.",
   /** @param {number} score */

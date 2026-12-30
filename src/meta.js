@@ -54,20 +54,42 @@ const defaults = {
 /** @type {MetaState} */
 let meta = load();
 
+/**
+ * Campaign clear flag from storage. Only strict `true` unlocks LOCKDOWN /
+ * legacy full-sector unlock — `"true"`, `1`, and other junk stay locked.
+ * @param {unknown} raw
+ */
+export function coerceHasCleared(raw) {
+  return raw === true;
+}
+
+/**
+ * LOCKDOWN clear flag from storage. Only strict `true` unlocks the LOCKDOWN
+ * runner skin path — truthy junk must not count as a clear.
+ * @param {unknown} raw
+ */
+export function coerceLockdownCleared(raw) {
+  return raw === true;
+}
+
 function load() {
   try {
     const raw = localStorage.getItem(META_KEY);
     if (!raw) return structuredClone(defaults);
     const parsed = JSON.parse(raw);
+    const hasCleared = coerceHasCleared(parsed.hasCleared);
+    const lockdownCleared = coerceLockdownCleared(parsed.lockdownCleared);
     const unlockedSector = Number.isFinite(Number(parsed.unlockedSector))
       ? Math.max(0, Math.floor(Number(parsed.unlockedSector)))
-      : parsed.hasCleared
+      : hasCleared
         ? 99
         : 0;
     const bestClearTime = Number(parsed.bestClearTime);
     return {
       ...structuredClone(defaults),
       ...parsed,
+      hasCleared,
+      lockdownCleared,
       unlockedSkins: Array.isArray(parsed.unlockedSkins)
         ? ["default", ...parsed.unlockedSkins.filter((s) => s !== "default")]
         : ["default"],
