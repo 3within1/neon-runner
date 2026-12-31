@@ -49,6 +49,7 @@ import {
   getMeta,
   getSectorBestTime,
   getUnlockedSector,
+  REBINDABLE_ACTIONS,
   RUNNER_SKINS,
   saveMeta,
   setSkin,
@@ -59,6 +60,7 @@ import {
   setRebindListener,
   startRebind,
 } from "./input.js";
+import { SECTOR_SELECT, TRIAL_PICKER } from "./story.js";
 import {
   combo,
   preferTouch,
@@ -189,9 +191,17 @@ export function renderSectorSelect() {
   }
 }
 
+function syncSectorSelectTitle() {
+  const titleEl = sectorSelectEl?.querySelector(".sector-select-title");
+  if (titleEl) titleEl.textContent = SECTOR_SELECT.title;
+}
+
 function setSectorSelectVisible(show) {
   if (sectorSelectEl) sectorSelectEl.hidden = !show;
-  if (show) renderSectorSelect();
+  if (show) {
+    syncSectorSelectTitle();
+    renderSectorSelect();
+  }
 }
 
 export function announce(text) {
@@ -553,7 +563,7 @@ function renderTrialPicker() {
   row.className = "trial-nav";
   const prev = document.createElement("button");
   prev.type = "button";
-  prev.textContent = "◀";
+  prev.textContent = TRIAL_PICKER.prev;
   prev.addEventListener("click", (e) => {
     e.stopPropagation();
     trialSector = (trialSector + LEVELS.length - 1) % LEVELS.length;
@@ -562,14 +572,14 @@ function renderTrialPicker() {
   const go = document.createElement("button");
   go.type = "button";
   go.className = "mode-btn";
-  go.textContent = "START TRIAL";
+  go.textContent = TRIAL_PICKER.start;
   go.addEventListener("click", (e) => {
     e.stopPropagation();
     onModeStart?.("timeAttack", trialSector);
   });
   const next = document.createElement("button");
   next.type = "button";
-  next.textContent = "▶";
+  next.textContent = TRIAL_PICKER.next;
   next.addEventListener("click", (e) => {
     e.stopPropagation();
     trialSector = (trialSector + 1) % LEVELS.length;
@@ -581,7 +591,7 @@ function renderTrialPicker() {
   const back = document.createElement("button");
   back.type = "button";
   back.className = "mode-btn ghost";
-  back.textContent = "BACK";
+  back.textContent = TRIAL_PICKER.back;
   back.addEventListener("click", (e) => {
     e.stopPropagation();
     renderModeRow();
@@ -671,7 +681,7 @@ function renderSettings() {
   const bindTitle = document.createElement("p");
   bindTitle.textContent = "CONTROLS (click to rebind)";
   bindsBlock.appendChild(bindTitle);
-  for (const action of ["left", "right", "jump", "dash", "pause"]) {
+  for (const action of REBINDABLE_ACTIONS) {
     const row = document.createElement("button");
     row.type = "button";
     row.className = "bind-row";
