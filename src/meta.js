@@ -37,6 +37,42 @@ export const DEFAULT_BINDINGS = {
   mute: "KeyM",
 };
 
+/**
+ * Actions shown as SETTINGS rebind rows. Mute stays out — it has its own
+ * hotkey / mute buttons and must not appear in the click-to-rebind list.
+ * @type {readonly string[]}
+ */
+export const REBINDABLE_ACTIONS = Object.freeze([
+  "left",
+  "right",
+  "jump",
+  "dash",
+  "pause",
+]);
+
+/** @param {string} action */
+export function isRebindableAction(action) {
+  return REBINDABLE_ACTIONS.includes(action);
+}
+
+/**
+ * Merge a bindings patch over defaults. Only catalog keys accept values, and
+ * only strings are kept (including "" from exclusive rebind). Junk keys /
+ * non-string values cannot clobber the catalog or pollute `codeMap`.
+ * @param {unknown} raw
+ * @returns {MetaState['bindings']}
+ */
+export function normalizeBindings(raw) {
+  /** @type {MetaState['bindings']} */
+  const out = { ...DEFAULT_BINDINGS };
+  if (!raw || typeof raw !== "object") return out;
+  const patch = /** @type {Record<string, unknown>} */ (raw);
+  for (const key of Object.keys(DEFAULT_BINDINGS)) {
+    if (typeof patch[key] === "string") out[key] = patch[key];
+  }
+  return out;
+}
+
 /** @type {MetaState} */
 const defaults = {
   hasCleared: false,
@@ -71,7 +107,7 @@ function load() {
       unlockedSkins: Array.isArray(parsed.unlockedSkins)
         ? ["default", ...parsed.unlockedSkins.filter((s) => s !== "default")]
         : ["default"],
-      bindings: { ...DEFAULT_BINDINGS, ...(parsed.bindings || {}) },
+      bindings: normalizeBindings(parsed.bindings),
       bestTimes: Array.isArray(parsed.bestTimes) ? parsed.bestTimes.map(Number) : [],
       unlockedSector,
       bestClearTime: Number.isFinite(bestClearTime) && bestClearTime > 0 ? bestClearTime : 0,

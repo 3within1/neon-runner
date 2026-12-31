@@ -21,6 +21,22 @@ export const TITLE_STORY = {
   button: "JACK IN",
 };
 
+/** Title-screen campaign sector picker chrome (above the numbered buttons). */
+export const SECTOR_SELECT = {
+  title: "START SECTOR",
+};
+
+/**
+ * Time-trial carousel controls on the title mode row.
+ * Distinct from mode-row titles (JACK IN / TIME TRIAL) and sector-select chrome.
+ */
+export const TRIAL_PICKER = {
+  start: "START TRIAL",
+  back: "BACK",
+  prev: "◀",
+  next: "▶",
+};
+
 export const RUN_STORY = {
   death: "The grid swallowed you. Try again, runner.",
   /** @param {number} score */

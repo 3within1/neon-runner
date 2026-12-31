@@ -1,4 +1,4 @@
-import { DEFAULT_BINDINGS, getMeta, saveMeta } from "./meta.js";
+import { DEFAULT_BINDINGS, getMeta, normalizeBindings, saveMeta } from "./meta.js";
 
 export const input = {
   left: false,
@@ -113,7 +113,7 @@ export function bindingsWithExclusiveCode(current, action, code) {
 }
 
 export function applyBindings(next) {
-  bindings = { ...DEFAULT_BINDINGS, ...next };
+  bindings = normalizeBindings(next);
   saveMeta({ bindings });
   syncInput();
 }
