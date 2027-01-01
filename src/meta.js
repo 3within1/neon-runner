@@ -37,6 +37,23 @@ export const DEFAULT_BINDINGS = {
   mute: "KeyM",
 };
 
+/** Known runner skin catalog ids (keep in sync with RUNNER_SKINS). */
+const SKIN_IDS = new Set(["default", "signal", "ember", "lockdown"]);
+
+/**
+ * Persist only known, unlocked skin ids. Unknown / locked selections fall back to GRID.
+ * Distinct from getActiveSkin's render fallback — this cleans meta.skin itself on load.
+ * @param {unknown} raw
+ * @param {unknown} [unlockedSkins]
+ * @returns {SkinId}
+ */
+export function coerceSkinId(raw, unlockedSkins = ["default"]) {
+  if (typeof raw !== "string" || !SKIN_IDS.has(raw)) return "default";
+  if (raw === "default") return "default";
+  if (!Array.isArray(unlockedSkins) || !unlockedSkins.includes(raw)) return "default";
+  return /** @type {SkinId} */ (raw);
+}
+
 /** @type {MetaState} */
 const defaults = {
   hasCleared: false,
@@ -65,12 +82,14 @@ function load() {
         ? 99
         : 0;
     const bestClearTime = Number(parsed.bestClearTime);
+    const unlockedSkins = Array.isArray(parsed.unlockedSkins)
+      ? ["default", ...parsed.unlockedSkins.filter((s) => s !== "default")]
+      : ["default"];
     return {
       ...structuredClone(defaults),
       ...parsed,
-      unlockedSkins: Array.isArray(parsed.unlockedSkins)
-        ? ["default", ...parsed.unlockedSkins.filter((s) => s !== "default")]
-        : ["default"],
+      unlockedSkins,
+      skin: coerceSkinId(parsed.skin, unlockedSkins),
       bindings: { ...DEFAULT_BINDINGS, ...(parsed.bindings || {}) },
       bestTimes: Array.isArray(parsed.bestTimes) ? parsed.bestTimes.map(Number) : [],
       unlockedSector,

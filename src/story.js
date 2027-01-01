@@ -21,6 +21,40 @@ export const TITLE_STORY = {
   button: "JACK IN",
 };
 
+/**
+ * End-of-run initials form chrome (label / save / input a11y).
+ * Distinct from live-filter / normalizeInitials and from TOP RUNS board chrome.
+ */
+export const SCORE_ENTRY = {
+  tag: "TAG",
+  save: "SAVE RUN",
+  initialsAria: "Enter three-character initials for the leaderboard",
+};
+
+/**
+ * Local TOP RUNS panel chrome (title + wipe control).
+ * Distinct from empty-list placeholder copy and wipe-confirm dialog body.
+ */
+export const LEADERBOARD_PANEL = {
+  title: "TOP RUNS",
+  clear: "CLEAR BOARD",
+};
+
+/**
+ * On-screen touch pad glyphs and aria labels.
+ * Distinct from trial carousel ◀/▶ and from touch visibility gating.
+ */
+export const TOUCH_CONTROLS = {
+  left: "◀",
+  right: "▶",
+  dash: "DASH",
+  jump: "JUMP",
+  leftAria: "Move left",
+  rightAria: "Move right",
+  dashAria: "Dash",
+  jumpAria: "Jump",
+};
+
 export const RUN_STORY = {
   death: "The grid swallowed you. Try again, runner.",
   /** @param {number} score */
