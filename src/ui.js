@@ -59,6 +59,7 @@ import {
   setRebindListener,
   startRebind,
 } from "./input.js";
+import { LEADERBOARD_PANEL, SCORE_ENTRY, TOUCH_CONTROLS } from "./story.js";
 import {
   combo,
   preferTouch,
@@ -198,9 +199,35 @@ export function announce(text) {
   if (statusLive) statusLive.textContent = text;
 }
 
+function syncTouchControlsChrome() {
+  if (!touchControls) return;
+  const left = touchControls.querySelector("#touch-left");
+  const right = touchControls.querySelector("#touch-right");
+  const dash = touchControls.querySelector("#touch-dash");
+  const jump = touchControls.querySelector("#touch-jump");
+  if (left) {
+    left.textContent = TOUCH_CONTROLS.left;
+    left.setAttribute("aria-label", TOUCH_CONTROLS.leftAria);
+  }
+  if (right) {
+    right.textContent = TOUCH_CONTROLS.right;
+    right.setAttribute("aria-label", TOUCH_CONTROLS.rightAria);
+  }
+  if (dash) {
+    dash.textContent = TOUCH_CONTROLS.dash;
+    dash.setAttribute("aria-label", TOUCH_CONTROLS.dashAria);
+  }
+  if (jump) {
+    jump.textContent = TOUCH_CONTROLS.jump;
+    jump.setAttribute("aria-label", TOUCH_CONTROLS.jumpAria);
+  }
+}
+
 export function setTouchVisible(playing) {
   if (!touchControls) return;
-  touchControls.hidden = !playing || !preferTouch;
+  const show = !!playing && !!preferTouch;
+  touchControls.hidden = !show;
+  if (show) syncTouchControlsChrome();
 }
 
 export function syncBuildVersion() {
@@ -343,18 +370,32 @@ function renderLeaderboard() {
   });
 }
 
+function syncScoreboardChrome() {
+  const tag = scoreEntryEl?.querySelector('label[for="initials-input"]');
+  if (tag) tag.textContent = SCORE_ENTRY.tag;
+  if (scoreSaveBtn) scoreSaveBtn.textContent = SCORE_ENTRY.save;
+  if (initialsInput) initialsInput.setAttribute("aria-label", SCORE_ENTRY.initialsAria);
+  const title = leaderboardEl?.querySelector(".leaderboard-title");
+  if (title) title.textContent = LEADERBOARD_PANEL.title;
+  if (clearScoresBtn) clearScoresBtn.textContent = LEADERBOARD_PANEL.clear;
+}
+
 function setScoreEntryVisible(show) {
   if (!scoreEntryEl) return;
   scoreEntryEl.hidden = !show;
-  if (show && initialsInput) {
-    initialsInput.value = getLastInitials();
+  if (show) {
+    syncScoreboardChrome();
+    if (initialsInput) initialsInput.value = getLastInitials();
   }
 }
 
 function setLeaderboardVisible(show) {
   if (!leaderboardEl) return;
   leaderboardEl.hidden = !show;
-  if (show) renderLeaderboard();
+  if (show) {
+    syncScoreboardChrome();
+    renderLeaderboard();
+  }
 }
 
 function hideScorePrompt() {
@@ -435,6 +476,8 @@ export function initLeaderboard() {
       /* ignore */
     }
   }
+  syncScoreboardChrome();
+  syncTouchControlsChrome();
   renderLeaderboard();
   setScoreEntryVisible(false);
   setRunSummary("");
