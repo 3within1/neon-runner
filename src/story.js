@@ -21,6 +21,71 @@ export const TITLE_STORY = {
   button: "JACK IN",
 };
 
+/**
+ * In-run HUD label chrome (prefix text outside the bold values).
+ * Distinct from padHudStat / formatHudDataAriaLabel / combo visibility helpers.
+ */
+export const HUD_LABELS = {
+  brand: "NEON RUNNER",
+  stage: "STAGE",
+  time: "TIME",
+  data: "DATA",
+  packs: "PACKS",
+  kills: "KILLS",
+  lives: "LIVES",
+  combo: "COMBO",
+};
+
+/**
+ * Title-overlay control help lines (move / jump / dash + ability unlock hints).
+ * Distinct from TOUCH_CONTROLS pad glyphs and from binding-row labels.
+ */
+export const OVERLAY_CONTROLS = {
+  line1:
+    "← → / A D move \u00A0·\u00A0 SPACE / W / ↑ jump \u00A0·\u00A0 Shift / K dash \u00A0·\u00A0 Esc pause \u00A0·\u00A0 M mute",
+  line2:
+    "Air jump from Needle Path \u00A0·\u00A0 Dash from Blackout \u00A0·\u00A0 Packs +10 \u00A0·\u00A0 Stomp +20",
+};
+
+/** Canvas accessible name — keeps gameplay a11y copy out of raw HTML-only drift. */
+export const GAMEPLAY_CANVAS = {
+  ariaLabel:
+    "Neon Runner gameplay. Use arrow keys or WASD to move and jump. Shift to dash when unlocked. Escape to pause.",
+};
+
+/**
+ * Combo chip value text (`x2`, `x3`, …). Visibility gating stays separate.
+ * @param {number} comboValue
+ */
+export function formatHudComboText(comboValue) {
+  return `x${comboValue}`;
+}
+
+/**
+ * Time-trial win tagline after a sector clear.
+ * @param {boolean} improved
+ * @param {string} clock
+ * @param {string | null | undefined} bestClock
+ */
+export function formatTimeTrialClearNote(improved, clock, bestClock) {
+  if (improved) return `Sector clear in ${clock}. NEW BEST.`;
+  const best = bestClock ? bestClock : "--";
+  return `Sector clear in ${clock}. Best ${best}.`;
+}
+
+/**
+ * Full-campaign clear PB suffix appended to RUN_STORY win lines.
+ * Leading space is intentional — joins against the win sentence.
+ * @param {boolean} improved
+ * @param {string} clearClock
+ * @param {string} prevBestClock
+ */
+export function formatCampaignClearBestNote(improved, clearClock, prevBestClock) {
+  return improved
+    ? ` Clear ${clearClock} — NEW BEST.`
+    : ` Clear ${clearClock}. Best ${prevBestClock}.`;
+}
+
 export const RUN_STORY = {
   death: "The grid swallowed you. Try again, runner.",
   /** @param {number} score */

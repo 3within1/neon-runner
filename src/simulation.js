@@ -103,7 +103,9 @@ import {
 import {
   ABILITY_STORY,
   BOSS_STORY,
+  formatCampaignClearBestNote,
   formatSectorClearTagline,
+  formatTimeTrialClearNote,
   RUN_STORY,
 } from "./story.js";
 import { announce, setOverlay, updateHud, presentRunEnd } from "./ui.js";
@@ -859,9 +861,11 @@ function completeSectorOrRun() {
     stopMusic();
     sfx.win();
     const clock = formatClock(sectorElapsed);
-    const note = improved
-      ? `Sector clear in ${clock}. NEW BEST.`
-      : `Sector clear in ${clock}. Best ${best > 0 ? formatClock(best) : "--"}.`;
+    const note = formatTimeTrialClearNote(
+      improved,
+      clock,
+      best > 0 ? formatClock(best) : null
+    );
     presentRunEnd("won", "TIME TRIAL", note, "RUN AGAIN", `SECTOR ${level.sector}`);
     return;
   }
@@ -892,9 +896,11 @@ function completeSectorOrRun() {
   stopMusic();
   sfx.win();
   const clearClock = formatClock(runElapsed);
-  const bestNote = improvedClear
-    ? ` Clear ${clearClock} — NEW BEST.`
-    : ` Clear ${clearClock}. Best ${formatClock(prevBest)}.`;
+  const bestNote = formatCampaignClearBestNote(
+    improvedClear,
+    clearClock,
+    improvedClear ? "" : formatClock(prevBest)
+  );
   const tag =
     (runMode === "lockdown" ? RUN_STORY.lockdownWin(score) : RUN_STORY.win(score)) +
     bestNote;

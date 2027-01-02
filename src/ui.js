@@ -76,6 +76,12 @@ import {
   runMode,
   setState,
 } from "./state.js";
+import {
+  formatHudComboText,
+  GAMEPLAY_CANVAS,
+  HUD_LABELS,
+  OVERLAY_CONTROLS,
+} from "./story.js";
 
 /**
  * @typedef {{
@@ -105,6 +111,45 @@ let campaignSector = 0;
 /** Where SETTINGS should return when DONE is pressed */
 let settingsReturn = "title";
 
+/**
+ * Keep the static label text before a HUD `<b>` value without replacing the bold node
+ * (dom.js holds live references to those `<b>` elements).
+ * @param {HTMLElement | null | undefined} wrap
+ * @param {string} label
+ */
+function syncHudStatLabel(wrap, label) {
+  if (!wrap) return;
+  const bold = wrap.querySelector("b");
+  for (const node of [...wrap.childNodes]) {
+    if (node !== bold) wrap.removeChild(node);
+  }
+  wrap.insertBefore(document.createTextNode(`${label} `), bold);
+}
+
+function syncChromeLabels() {
+  const brand = document.querySelector("#hud .brand");
+  if (brand) brand.textContent = HUD_LABELS.brand;
+
+  syncHudStatLabel(document.getElementById("sector"), HUD_LABELS.stage);
+  syncHudStatLabel(document.getElementById("timer"), HUD_LABELS.time);
+  syncHudStatLabel(document.getElementById("score"), HUD_LABELS.data);
+  syncHudStatLabel(document.getElementById("packs"), HUD_LABELS.packs);
+  syncHudStatLabel(document.getElementById("kills"), HUD_LABELS.kills);
+  syncHudStatLabel(document.getElementById("lives"), HUD_LABELS.lives);
+  syncHudStatLabel(document.getElementById("combo"), HUD_LABELS.combo);
+
+  if (canvas) canvas.setAttribute("aria-label", GAMEPLAY_CANVAS.ariaLabel);
+
+  const controls = document.querySelector(".controls");
+  if (controls) {
+    controls.replaceChildren(
+      document.createTextNode(OVERLAY_CONTROLS.line1),
+      document.createElement("br"),
+      document.createTextNode(OVERLAY_CONTROLS.line2)
+    );
+  }
+}
+
 export function updateHud() {
   scoreEl.textContent = String(score).padStart(4, "0");
   if (packsEl) packsEl.textContent = String(runCoins).padStart(2, "0");
@@ -118,7 +163,7 @@ export function updateHud() {
     const wrap = comboEl.parentElement;
     if (combo > 1) {
       if (wrap) wrap.hidden = false;
-      comboEl.textContent = `x${combo}`;
+      comboEl.textContent = formatHudComboText(combo);
     } else if (wrap) {
       wrap.hidden = true;
     }
@@ -796,6 +841,7 @@ export function initMetaUi(handlers) {
   onResume = handlers.onResume;
   onAbort = handlers.onAbort;
   mediaRefresh = handlers.refreshMedia || null;
+  syncChromeLabels();
   clampCampaignSector();
   syncBestClear();
   renderSectorSelect();
